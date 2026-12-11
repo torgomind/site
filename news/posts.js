@@ -2,6 +2,21 @@ const POSTS = [
 
 
 	{
+		date: "2026-12-12",
+		title: "merry christmas",
+		body: `
+		<p>Things have been moving along steadily as we meet year's end. The game is really coming together. Many of the areas are starting to feel nice and refined and fleshed out.</p>
+		<p>Here are some relevant images from recent additions. Most of the levels, writing, items and static models are done. The next thing is to add a lot more creatures to the game, both friendly and unfriendly.</p>
+		<p>Also, it was requested to make the Navicula Meatus OST easier to download, so it now has an alternative link <a href="https://archive.org/details/naviculameatusost/">here</a>.</p>
+		`,
+	media: 	[
+				{ type: "img", src: "decA1.png"},{ type: "img", src: "decA2.jpeg"},{ type: "img", src: "decA4.jpeg"},{ type: "img", src: "decA5.jpeg"},{ type: "img", src: "decA6.png"},{ type: "img", src: "decA7.png"},{ type: "img", src: "decA8.jpg"},
+			]
+
+	},
+
+
+	{
 		date: "2026-11-20",
 		title: "tablecloth tricks",
 		body: `
