@@ -2,6 +2,19 @@ const POSTS = [
 
 
 	{
+		date: "2026-12-17",
+		title: "prawnbear",
+		body: `
+		<p>I've started making creatures. This one is the prawnbear. For its texture I utilised a photo of this red panda (image1). The next two images show the texture in progress and the finished texture, and the last image shows the prawnbear rigged and wearing its new coat.</p>
+		`,
+	media: 	[
+				{ type: "img", src: "prawnbear1.png"},{ type: "img", src: "prawnbear2.png"},{ type: "img", src: "prawnbear3.png"},{ type: "img", src: "prawnbear4.png"},
+			]
+
+	},
+
+
+	{
 		date: "2026-12-12",
 		title: "merry christmas",
 		body: `
