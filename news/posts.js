@@ -2,6 +2,20 @@ const POSTS = [
 
 
 	{
+		date: "2026-12-24",
+		title: "creatures and characters",
+		body: `
+		<p>I have been very busy and things are going well. Things are moving rapidly. Lately I've been adding a lot of creatures and characters to the game. Here are some of the designs.</p>
+		<p>The last three images show how I iterate between ink drawing, digital painting and Blender, often switching back and forth as an idea grows.</p>
+		`,
+	media: 	[
+				{ type: "img", src: "design1.jpg"},{ type: "img", src: "design2.jpg"},{ type: "img", src: "design3.png"},{ type: "img", src: "design4.jpeg"},{ type: "img", src: "design5.png"},{ type: "img", src: "design6.jpg"},{ type: "img", src: "design7.png"},
+			]
+
+	},
+
+
+	{
 		date: "2026-12-17",
 		title: "prawnbear",
 		body: `

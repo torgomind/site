@@ -76,6 +76,15 @@
 			color: #8fc46f;
 		}
 
+		#bar .failed {
+			color: #d9705a;
+		}
+
+		#bar .btns {
+			display: flex;
+			gap: 8px;
+		}
+
 		#list {
 			list-style: none;
 			margin: 0;
@@ -84,19 +93,11 @@
 
 		#list li {
 			display: grid;
-			grid-template-columns: 48px 1fr 190px 84px;
+			grid-template-columns: 1fr 190px 84px;
 			gap: 16px;
 			align-items: center;
 			padding: 10px 4px;
 			border-bottom: 1px solid var(--color-border-card);
-		}
-
-		#list img {
-			width: 48px;
-			height: 48px;
-			object-fit: cover;
-			background-color: var(--color-field-bg);
-			display: block;
 		}
 
 		.nm {
@@ -202,7 +203,10 @@
 
 	<div id="bar">
 		<span class="tally" id="tally">No images loaded</span>
-		<button id="clear" disabled>Clear</button>
+		<span class="btns">
+			<button id="retry" hidden>Retry failed</button>
+			<button id="clear" disabled>Clear</button>
+		</span>
 	</div>
 
 	<ul id="list"></ul>
@@ -305,6 +309,7 @@ const els = {
 	format: document.getElementById("format"),
 	save: document.getElementById("save"),
 	clear: document.getElementById("clear"),
+	retry: document.getElementById("retry"),
 	list: document.getElementById("list"),
 	tally: document.getElementById("tally"),
 	empty: document.getElementById("empty")
@@ -313,6 +318,7 @@ const els = {
 let items = [];
 let runToken = 0;
 let timer = null;
+let zipping = false;
 
 function fmtBytes(n) {
 	if (n < 1024) return n + " B";
@@ -331,7 +337,6 @@ function addFiles(files) {
 	for (const f of imgs) {
 		items.push({
 			file: f,
-			url: URL.createObjectURL(f),
 			w: 0,
 			h: 0,
 			outW: 0,
@@ -342,7 +347,7 @@ function addFiles(files) {
 		});
 	}
 	render();
-	schedule(0);
+	schedule(0, false);
 }
 
 function render() {
@@ -352,11 +357,9 @@ function render() {
 	for (const it of items) {
 		const li = document.createElement("li");
 		li.innerHTML =
-			'<img alt="">' +
 			'<div><div class="nm"></div><div class="dim"></div><div class="meter"><i></i></div></div>' +
 			'<div class="sz"></div>' +
 			'<div class="row-act"></div>';
-		li.querySelector("img").src = it.url;
 		li.querySelector(".nm").textContent = it.file.name;
 		li.querySelector(".dim").textContent = fmtBytes(it.file.size);
 		els.list.appendChild(li);
@@ -369,8 +372,10 @@ function paint() {
 	let inTotal = 0;
 	let outTotal = 0;
 	let done = 0;
+	let failedCount = 0;
 	for (const it of items) {
 		inTotal += it.file.size;
+		if (it.failed) failedCount++;
 		if (!it.node) continue;
 		const sz = it.node.querySelector(".sz");
 		const dim = it.node.querySelector(".dim");
@@ -402,7 +407,12 @@ function paint() {
 			saveBlob(it.blob, baseName(it.file.name) + "." + EXT[els.format.value]);
 		};
 	}
-	els.save.disabled = done === 0;
+	const pending = items.length - done - failedCount;
+	els.retry.hidden = failedCount === 0 || pending > 0;
+	if (!zipping) {
+		els.save.disabled = pending > 0 || done === 0;
+		els.save.textContent = pending > 0 ? "Working " + (done + failedCount) + "/" + items.length : "Save all";
+	}
 	if (!items.length) {
 		els.tally.textContent = "No images loaded";
 		return;
@@ -413,30 +423,38 @@ function paint() {
 		fmtBytes(inTotal) + " > <b>" + fmtBytes(outTotal) + "</b>" +
 		(done === items.length && saved > 0
 			? ' &middot; <span class="saving">' + fmtBytes(saved) + " saved</span>"
-			: " &middot; " + done + "/" + items.length + " done");
+			: " &middot; " + done + "/" + items.length + " done") +
+		(failedCount ? ' &middot; <span class="failed">' + failedCount + " failed</span>" : "");
 }
 
-async function encode(it, scale, quality, type) {
-	const bmp = await createImageBitmap(it.file, { imageOrientation: "from-image" });
-	it.w = bmp.width;
-	it.h = bmp.height;
-	it.outW = Math.max(1, Math.round(bmp.width * scale));
-	it.outH = Math.max(1, Math.round(bmp.height * scale));
+async function encode(file, scale, quality, type) {
+	const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+	const w = bmp.width;
+	const h = bmp.height;
+	const outW = Math.max(1, Math.round(w * scale));
+	const outH = Math.max(1, Math.round(h * scale));
 	const c = document.createElement("canvas");
-	c.width = it.outW;
-	c.height = it.outH;
-	const ctx = c.getContext("2d");
-	ctx.imageSmoothingEnabled = true;
-	ctx.imageSmoothingQuality = "high";
-	if (type === "image/jpeg") {
-		ctx.fillStyle = "#ffffff";
-		ctx.fillRect(0, 0, it.outW, it.outH);
+	try {
+		c.width = outW;
+		c.height = outH;
+		const ctx = c.getContext("2d");
+		ctx.imageSmoothingEnabled = true;
+		ctx.imageSmoothingQuality = "high";
+		if (type === "image/jpeg") {
+			ctx.fillStyle = "#ffffff";
+			ctx.fillRect(0, 0, outW, outH);
+		}
+		ctx.drawImage(bmp, 0, 0, outW, outH);
+		bmp.close();
+		const blob = await new Promise((res, rej) => {
+			c.toBlob(b => b ? res(b) : rej(new Error("encode failed")), type, quality);
+		});
+		return { blob, w, h, outW, outH };
+	} finally {
+		bmp.close();
+		c.width = 0;
+		c.height = 0;
 	}
-	ctx.drawImage(bmp, 0, 0, it.outW, it.outH);
-	bmp.close();
-	return new Promise((res, rej) => {
-		c.toBlob(b => b ? res(b) : rej(new Error("encode failed")), type, quality);
-	});
 }
 
 async function runAll() {
@@ -445,24 +463,37 @@ async function runAll() {
 	const quality = +els.quality.value / 100;
 	const type = els.format.value;
 	for (const it of items) {
-		it.blob = null;
-		it.failed = false;
-	}
-	paint();
-	for (const it of items) {
-		if (token !== runToken) return;
+		if (it.blob || it.failed) continue;
+		let result = null;
 		try {
-			it.blob = await encode(it, scale, quality, type);
+			result = await encode(it.file, scale, quality, type);
 		} catch (e) {
+			if (token !== runToken) return;
 			it.failed = true;
+			console.error(it.file.name, e);
 		}
 		if (token !== runToken) return;
+		if (result) {
+			it.blob = result.blob;
+			it.w = result.w;
+			it.h = result.h;
+			it.outW = result.outW;
+			it.outH = result.outH;
+		}
 		paint();
 	}
 }
 
-function schedule(delay) {
+function schedule(delay, reset) {
 	clearTimeout(timer);
+	runToken++;
+	if (reset) {
+		for (const it of items) {
+			it.blob = null;
+			it.failed = false;
+		}
+	}
+	paint();
 	timer = setTimeout(runAll, delay);
 }
 
@@ -507,20 +538,25 @@ window.addEventListener("paste", e => {
 
 els.scale.oninput = () => {
 	els.scaleV.textContent = els.scale.value;
-	if (items.length) schedule(280);
+	if (items.length) schedule(280, true);
 };
 els.quality.oninput = () => {
 	els.qualV.textContent = els.quality.value;
-	if (items.length) schedule(280);
+	if (items.length) schedule(280, true);
 };
 els.format.onchange = () => {
 	els.quality.disabled = els.format.value === "image/png";
-	if (items.length) schedule(0);
+	if (items.length) schedule(0, true);
+};
+
+els.retry.onclick = () => {
+	for (const it of items) it.failed = false;
+	schedule(0, false);
 };
 
 els.clear.onclick = () => {
+	clearTimeout(timer);
 	runToken++;
-	for (const it of items) URL.revokeObjectURL(it.url);
 	items = [];
 	render();
 };
@@ -528,25 +564,31 @@ els.clear.onclick = () => {
 els.save.onclick = async () => {
 	const ext = EXT[els.format.value];
 	const ready = items.filter(i => i.blob);
-	if (!ready.length) return;
+	if (!ready.length || ready.length + items.filter(i => i.failed).length < items.length) return;
+	const failedCount = items.length - ready.length;
+	if (failedCount && !confirm(failedCount + " of " + items.length + " images failed and won't be saved. Save the other " + ready.length + "?")) return;
 	if (ready.length === 1) {
 		saveBlob(ready[0].blob, baseName(ready[0].file.name) + "." + ext);
 		return;
 	}
+	zipping = true;
 	els.save.disabled = true;
 	els.save.textContent = "Zipping";
-	const used = new Map();
-	const entries = ready.map(i => {
-		let n = baseName(i.file.name);
-		const seen = used.get(n) || 0;
-		used.set(n, seen + 1);
-		if (seen) n += "-" + seen;
-		return { name: n + "." + ext, blob: i.blob };
-	});
-	const zip = await makeZip(entries);
-	saveBlob(zip, "converted-" + entries.length + ".zip");
-	els.save.textContent = "Save all";
-	els.save.disabled = false;
+	try {
+		const used = new Map();
+		const entries = ready.map(i => {
+			let n = baseName(i.file.name);
+			const seen = used.get(n) || 0;
+			used.set(n, seen + 1);
+			if (seen) n += "-" + seen;
+			return { name: n + "." + ext, blob: i.blob };
+		});
+		const zip = await makeZip(entries);
+		saveBlob(zip, "converted-" + entries.length + ".zip");
+	} finally {
+		zipping = false;
+		paint();
+	}
 };
 </script>
 </body>
