@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orbital Yoghurt Tonsil by Torgomind Procrustics</title>
+<meta name="description" content="Every tap grows a new creature with its own voice, its own planet and its own life story.">
+<meta name="theme-color" content="#0a070c">
+<meta property="og:title" content="Orbital Yoghurt Tonsil">
+<meta property="og:description" content="Someone sent you a creature. Tap to meet it.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://www.torgomind.com/tonsil/icons/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="Yoghurt Tonsil">
+<link rel="icon" href="icons/app_192.png">
+<link rel="apple-touch-icon" href="icons/app_192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="lore/words.txt" as="fetch" crossorigin>
+<link rel="preload" href="lore/templates.txt" as="fetch" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="loading">
+<main id="screen">
+  <canvas id="world" aria-label="The creature"></canvas>
+  <div id="veil"></div>
+  <header id="caption"><h1 id="alien"><span id="script" aria-hidden="true"></span><span id="plain"></span></h1><p id="english"></p></header>
+  <button id="mute" data-act="mute" aria-label="Sound"><img src="icons/sound_on.png" alt=""></button>
+  <img id="hint" src="icons/tap.png" alt="" hidden>
+  <div id="tools">
+    <button id="book" data-act="story" aria-label="Read about it" title="Read about it"><canvas id="cover" width="80" height="54"></canvas></button>
+    <button data-act="share" aria-label="Share" title="Share"><img src="icons/share.png" alt=""></button>
+  </div>
+  <div id="notice" role="status"></div>
+</main>
+<section id="panel">
+  <form id="talk">
+    <textarea id="say" rows="1" maxlength="240" autocomplete="off" enterkeyhint="send" aria-label="Words for it to say"></textarea>
+    <button id="sayIt" aria-label="Say" title="Say"><img src="icons/say.png" alt=""></button>
+  </form>
+  <div class="four" id="verbs">
+    <button data-act="hear" aria-label="Cry" title="Cry"><img src="icons/cry.png" alt=""></button>
+    <button data-act="inside" aria-label="X-ray" title="X-ray"><img src="icons/xray.png" alt=""></button>
+    <button data-act="tweak" aria-label="Mutate" title="Mutate"><img src="icons/mutate.png" alt=""></button>
+    <button data-act="undo" aria-label="Undo" title="Undo" disabled><img src="icons/undo.png" alt=""></button>
+  </div>
+  <div id="make"></div>
+  <img id="maker" src="icons/logo.png" width="336" height="104" alt="Orbital Yoghurt Tonsil by Torgomind Procrustics">
+</section>
+<aside id="story" hidden></aside>
+<dialog id="sharing" aria-labelledby="shareName">
+  <div class="line"><h2 id="shareName"></h2><button data-act="closeShare" aria-label="Close" title="Close"><img src="icons/close.png" alt=""></button></div>
+  <output id="seed"></output>
+  <div class="two">
+    <button id="send" data-act="send" aria-label="Send link" title="Send link"><img src="icons/share.png" alt=""></button>
+    <button data-act="copyLink" aria-label="Copy link" title="Copy link"><img id="copied" src="icons/copy.png" alt=""></button>
+  </div>
+  <form id="planting">
+    <div class="line"><input id="friend" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="4m3f3" aria-label="A seed from a friend"><button aria-label="Grow this seed" title="Grow this seed"><img src="icons/plant.png" alt=""></button></div>
+    <p id="wilted" role="alert"></p>
+  </form>
+</dialog>
+<div id="loading"><img src="icons/logo.png" width="336" height="104" alt="Orbital Yoghurt Tonsil by Torgomind Procrustics"><p id="loadingText"></p></div>
+<noscript><p>Turn on JavaScript to meet the creatures.</p></noscript>
+<script>
+const stuck = (text) => {
+  document.getElementById("loading").classList.add("stuck", "cut");
+  document.getElementById("loadingText").textContent = text;
+};
+addEventListener("error", (e) => { if (e.target.tagName === "SCRIPT") stuck("Part of the page did not arrive. Check your internet, then reload."); }, true);
+if (location.protocol === "file:") stuck("Close this page and open Try on this PC instead.");
+</script>
+<script defer src="lib/three.js"></script>
+<script defer src="skin_list.js"></script>
+<script defer src="eye_list.js"></script>
+<script defer src="words.js"></script>
+<script defer src="engine/speech.js"></script>
+<script defer src="engine/body_engine.js"></script>
+<script defer src="engine/body_spec.js"></script>
+<script defer src="engine/modifiers.js"></script>
+<script defer src="polygons.js"></script>
+<script defer src="flesh.js"></script>
+<script defer src="quick.js"></script>
+<script defer src="genes.js"></script>
+<script defer src="plans.js"></script>
+<script defer src="skin.js"></script>
+<script defer src="face.js"></script>
+<script defer src="dress.js"></script>
+<script defer src="inside.js"></script>
+<script defer src="creature.js"></script>
+<script defer src="world.js"></script>
+<script defer src="pocket_world.js"></script>
+<script defer src="sound.js"></script>
+<script defer src="ambience.js"></script>
+<script defer src="lore.js"></script>
+<script defer src="seeds.js"></script>
+<script defer src="app.js"></script>
+</body>
+</html>

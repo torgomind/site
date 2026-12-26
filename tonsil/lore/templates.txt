@@ -1,0 +1,340 @@
+[intro origin]
+NAME comes from PLANET, a TEXTURE COLOUR planet covered in MATERIAL.
+NAME was born on PLANET, a SIZE moon where the air smells SMELL.
+NAME is native to the PLACES of PLANET, where it is always WEATHER.
+NAME lives on PLANET, a SHAPE world of PLACES and BUILDINGS.
+NAME was found on PLANET, asleep in a PLACE full of MATERIAL.
+NAME belongs to the ANIMAL people of PLANET, a TEXTURE and QUALITY world.
+NAME travelled here from PLANET, a planet known for its FOOD and its QUALITY WEATHER.
+NAME is one of the NUMBER creatures still living on PLANET, a TEXTURE moon.
+[intro size]
+He is HEIGHT metres tall and AGE years old.
+At HEIGHT metres, he is thought SIZE for his age, which is AGE.
+He is AGE years old, stands HEIGHT metres high and smells SMELL.
+In AGE years he has grown to HEIGHT metres, most of it BODYPART.
+[intro skin]
+wet: His skin is TEXTURE, and VERBS when it is touched.
+wet: He is always wet, and leaves COLOUR MATERIAL wherever he sits.
+wet: A TEXTURE fluid that smells of MATERIAL runs down his BODYPART.
+furry: His fur is TEXTURE and smells of FOOD.
+furry: Under his fur the skin is COLOUR and TEXTURE.
+dry: His hide is dry and TEXTURE, like old MATERIAL.
+dry: His skin is COLOUR, TEXTURE and cold.
+[intro eyes]
+eyeless: He has no eyes, and finds his way by SOUND and smell.
+oneeye: His only eye is COLOUR and TEXTURE.
+eyes: His EYECOUNT eyes are COLOUR and TEXTURE.
+eyes: He has EYECOUNT SHAPE eyes that VERB when he is MOOD.
+odd: His EYECOUNT eyes came from a ANIMAL, a ANIMAL and a ANIMAL.
+[intro voice]
+toothy: His teeth are TEXTURE and there are too many of them.
+toothless: He has no teeth, and lives on FOOD and FOOD.
+deep: His voice is deep, like a SOUND from inside a BUILDING.
+high: His voice is a high SOUND, like a ANIMAL in a OBJECT.
+middle: His voice is TEXTURE, somewhere between a SOUND and a SOUND.
+[family]
+He feels EMOTION about his RELATIVE.
+His birth was QUALITY and QUALITY.
+During his childhood he had NUMBER siblings, with whom he shared FOOD.
+He always felt EMOTION towards his RELATIVE, with whom he would often go ACTIVITY.
+His RELATIVE was a MOOD JOB who smelled of MATERIAL.
+His RELATIVE had a TEXTURE BODYPART, and he has inherited it.
+He was raised by a ANIMAL in a TEXTURE BUILDING.
+The family lived on FOOD and slept in a OBJECT.
+His RELATIVE left one SEASON to become a JOB.
+He has not spoken to his RELATIVE since the RITUAL.
+He keeps his RELATIVE's OBJECT in a jar of MATERIAL.
+His NUMBER children are MOOD, and their BODYPARTS VERB.
+[eating habits]
+He eats only FOOD, and only at TIME.
+He ACTIONS his FOOD before he will swallow it.
+Eating FOOD makes his BODYPART VERB.
+As a child he was fed on FOOD and MATERIAL.
+He finds FOOD TASTE, and eats it with EMOTION.
+He prefers his meals TASTE and TEXTURE.
+He stores FOOD in his BODYPART for the SEASON.
+He will not eat anything COLOUR.
+He drinks MATERIAL from a TEXTURE OBJECT.
+After a meal he is MOOD, and smells of FOOD.
+The smell of FOOD fills him with EMOTION.
+His favourite meal is ANIMAL stuffed with FOOD.
+He once ate NUMBER ANIMALS and a OBJECT.
+[home]
+He lives in a TEXTURE BUILDING at the edge of a PLACE.
+The walls are made of MATERIAL, and VERB in the WEATHER.
+He shares the house with a CROWD of ANIMALS.
+The floor is covered in MATERIAL.
+Every SEASON he ACTIONS the walls.
+He sleeps in a SHAPE OBJECT lined with MATERIAL.
+There is a PLACE under the house, and it VERBS.
+The rooms smell SMELL, of FOOD and MATERIAL.
+A OBJECT hangs over the door to keep out SPIRITS.
+He built the house himself from OBJECTS and MATERIAL.
+In the cellar he keeps NUMBER OBJECTS and a ANIMAL.
+Visitors feel EMOTION as they enter.
+[history]
+His people were once JOBS in a SIZE BUILDING.
+They worshipped a TEXTURE ANIMAL for NUMBER centuries.
+The NAME2 age ended with a QUALITY WEATHER.
+Their first city was built of MATERIAL, and it VERBED.
+They were driven from the PLACES by a CROWD of ANIMALS.
+Their last king was a MOOD JOB with a TEXTURE BODYPART.
+They traded MATERIAL for FOOD, and grew MOOD.
+A QUALITY RITUAL is still remembered every SEASON.
+They invented the OBJECT, and regretted it.
+Their books were written on MATERIAL and have since VERBED.
+All that is left is a BUILDING in a PLACE.
+[war]
+He fought in the war of the OBJECTS, and lost a BODYPART.
+The enemy were MOOD, and rode on ANIMALS.
+He carried a OBJECT made of MATERIAL.
+The battle of NAME2 was fought in a TEXTURE PLACE.
+The war began over a OBJECT and lasted NUMBER years.
+His regiment lived on FOOD and MATERIAL.
+A wound in his BODYPART still VERBS at TIME.
+He remembers the SOUND of the ANIMALS.
+The dead were ACTIONED and buried in MATERIAL.
+He was given a TEXTURE OBJECT for his QUALITY deeds.
+He speaks of the war with EMOTION.
+[beliefs]
+He believes the world is a ANIMAL that VERBS in its sleep.
+He worships a SPIRIT with NUMBER BODYPARTS.
+He prays in a TEXTURE BUILDING every SEASON.
+His people bring FOOD and MATERIAL to the SPIRIT.
+He fears the SPIRIT that lives in the PLACE.
+Before every meal he ACTIONS a OBJECT.
+He thinks the moon is made of MATERIAL.
+A ANIMAL in the house means QUALITY WEATHER.
+He believes his BODYPART belongs to a SPIRIT.
+The holiest colour is COLOUR.
+He expects a QUALITY RITUAL at the end of the world.
+[feelings]
+He is MOOD in the morning and MOOD by TIME.
+When he feels EMOTION, his BODYPART VERBS.
+EMOTION makes him smell SMELL.
+He hides his EMOTION in a OBJECT.
+WEATHER fills him with EMOTION.
+He once wept MATERIAL for NUMBER days.
+He feels EMOTION for ANIMALS, and EMOTION for FOOD.
+In love he is MOOD and slightly TEXTURE.
+He has never felt EMOTION, but has read about it.
+A SOUND in the night makes him MOOD.
+His happiest memory is of a TEXTURE PLACE.
+[illness]
+He suffers from ILLNESS and a TEXTURE BODYPART.
+As a child he caught ILLNESS, which made his BODYPART VERB.
+He treats his ILLNESS with MATERIAL and FOOD.
+When he is sick he smells SMELL.
+His RELATIVE died of ILLNESS in a PLACE.
+His BODYPART was replaced with a OBJECT.
+A JOB told him to rub MATERIAL on his BODYPART.
+He gets ILLNESS every SEASON.
+The sickness began as a COLOUR spot on his BODYPART.
+He coughs up MATERIAL, and it VERBS.
+He is MOOD about his health.
+His doctor was a ANIMAL.
+[sleep]
+He sleeps in MATERIAL for NUMBER days at a time.
+While he sleeps his BODYPART VERBS.
+He can only sleep next to a OBJECT.
+He dreams of ANIMALS and TEXTURE PLACES.
+In his worst dream a SPIRIT ACTIONS his OBJECT.
+He wakes with a SOUND and a mouthful of MATERIAL.
+WEATHER keeps him awake.
+He has slept in a BUILDING, a PLACE and a OBJECT.
+He is often found ACTIVITY in his sleep.
+He wakes up MOOD and covered in MATERIAL.
+At TIME his eyes VERB and he cannot sleep.
+[courtship]
+He courted his mate with FOOD and a TEXTURE OBJECT.
+He met his mate at a RITUAL, in the WEATHER.
+His mate was a JOB with a SHAPE BODYPART.
+He sang to his mate, and it sounded like a SOUND.
+The wedding was held in a BUILDING and was QUALITY.
+He finds TEXTURE BODYPARTS beautiful.
+To show EMOTION, his people exchange MATERIAL.
+He was once in love with a MOOD JOB.
+His mate left him for a ANIMAL.
+The couple spend every SEASON ACTIVITY together.
+When his mate is near, his BODYPART VERBS.
+[work]
+He works as a JOB in a TEXTURE BUILDING.
+Every day he ACTIONS NUMBER OBJECTS.
+He is paid in FOOD and MATERIAL.
+His hands smell of MATERIAL and ANIMALS.
+He wanted to be a JOB, but his BODYPART VERBED.
+The work is TEXTURE and QUALITY.
+He learned the trade from a MOOD JOB.
+His master was a ANIMAL with a TEXTURE BODYPART.
+He was dismissed for ACTIVITY.
+He keeps his tools in a OBJECT full of MATERIAL.
+He feels EMOTION for his work.
+[laws and crimes]
+It is a crime to ACTION FOOD at TIME.
+He was arrested for ACTIVITY in a BUILDING.
+Thieves are covered in MATERIAL and left in a PLACE.
+The judge was a MOOD ANIMAL.
+He stole a TEXTURE OBJECT from a JOB.
+He spent NUMBER years in a BUILDING made of MATERIAL.
+His people settle arguments by ACTIVITY.
+Only a JOB may touch the COLOUR OBJECT.
+The punishment is QUALITY, and involves FOOD.
+He confessed with EMOTION.
+A guilty BODYPART will VERB in the WEATHER.
+[trade and money]
+His people use OBJECTS as money.
+A ANIMAL costs NUMBER OBJECTS and some FOOD.
+He sells MATERIAL from a TEXTURE OBJECT.
+He once traded his BODYPART for a BUILDING.
+He is rich in MATERIAL and poor in FOOD.
+The market is held in a PLACE at TIME.
+He owes NUMBER ANIMALS to a JOB.
+The finest MATERIAL is TEXTURE and COLOUR.
+He keeps his savings in a ANIMAL.
+Merchants greet each other with a SOUND.
+He lost everything at a RITUAL.
+[childhood]
+He hatched from a SHAPE egg in a PLACE.
+He was a MOOD child with a TEXTURE BODYPART.
+His first word sounded like a SOUND.
+He spent his childhood ACTIVITY in the PLACES.
+He was afraid of ANIMALS and WEATHER.
+His best friend was a TEXTURE ANIMAL.
+His only plaything was a OBJECT made of MATERIAL.
+He was taught by a JOB in a SMELL BUILDING.
+At the age of NUMBER his BODYPART began to VERB.
+He grew up on FOOD and EMOTION.
+Children there are washed in MATERIAL every SEASON.
+[death and burial]
+The dead are wrapped in MATERIAL and left in a PLACE.
+Mourners eat FOOD and make a SOUND.
+A JOB ACTIONS the BODYPART before the burial.
+After death the body VERBS for NUMBER days.
+He has already chosen a TEXTURE OBJECT to be buried in.
+His people do not die, but slowly VERB.
+The dead return as ANIMALS.
+He hopes to die ACTIVITY.
+Widows wear a COLOUR CLOTHING until SEASON.
+He expects to be eaten by a CROWD of ANIMALS.
+Death is a MOOD SPIRIT in a CLOTHING.
+[music]
+He plays the OBJECT, with EMOTION.
+His songs are about FOOD and QUALITY WEATHER.
+The music sounds like a ANIMAL in a BUILDING.
+Each verse ends with a SOUND.
+His instrument is made from a BODYPART and some MATERIAL.
+Music makes his BODYPART VERB.
+He learned to sing from a TEXTURE ANIMAL.
+His people sing only at TIME.
+The oldest song is about a RITUAL in a PLACE.
+He performed once for a CROWD of JOBS, who felt EMOTION.
+A choir of ANIMALS follows him about.
+[language]
+His language has NUMBER words for MATERIAL.
+He says hello with a SOUND.
+The word for EMOTION is also the word for FOOD.
+He speaks through his BODYPART, which VERBS.
+His people write with a OBJECT dipped in MATERIAL.
+To insult him, call him a TEXTURE ANIMAL.
+His name means "TEXTURE BODYPART".
+He can speak to ANIMALS, but most of them find him MOOD.
+Silence is thought QUALITY.
+He learned to read from a JOB in a PLACE.
+A polite sentence smells SMELL.
+[enemies]
+His worst enemy is a MOOD JOB.
+He is hunted by a CROWD of TEXTURE ANIMALS.
+He feels only EMOTION for ANIMALS.
+When attacked, his BODYPART VERBS and he smells SMELL.
+He protects himself with a OBJECT and some MATERIAL.
+A SPIRIT has followed him since the RITUAL.
+He once defeated a JOB by ACTIVITY.
+He buried his enemy's OBJECT in a PLACE.
+MATERIAL burns his skin.
+He hides from his enemies in a BUILDING.
+He quarrelled with his enemy over FOOD and a TEXTURE OBJECT.
+[travel]
+He crossed the PLACES on a TEXTURE ANIMAL.
+He carried only FOOD, a OBJECT and his RELATIVE.
+The journey took NUMBER years and was QUALITY.
+He saw a BUILDING full of ANIMALS.
+He sailed a sea of MATERIAL in a OBJECT.
+In a distant PLACE he met a MOOD JOB.
+The WEATHER made his BODYPART VERB.
+He was lost for NUMBER days, and ate MATERIAL.
+He came home MOOD and smelling SMELL.
+Every SEASON he feels a longing for the PLACES.
+He keeps a map drawn on a BODYPART.
+[possessions]
+He owns a TEXTURE OBJECT and is MOOD about it.
+He collects BODYPARTS, which he keeps in MATERIAL.
+His most precious thing is a OBJECT full of FOOD.
+He wears a CLOTHING made of MATERIAL.
+He inherited NUMBER OBJECTS from his RELATIVE.
+His OBJECT VERBS when nobody is near.
+He found his OBJECT in a PLACE, inside a ANIMAL.
+He ACTIONS his OBJECT every SEASON.
+He will not let a JOB touch his OBJECT.
+A OBJECT once made him feel EMOTION.
+Everything he owns smells SMELL and is slightly TEXTURE.
+[cleanliness]
+He washes in MATERIAL every SEASON.
+He dries himself with a TEXTURE ANIMAL.
+He sheds his skin in a PLACE, and it VERBS.
+His BODYPART must be scrubbed with MATERIAL.
+Under his nails he keeps FOOD and MATERIAL.
+He smells SMELL, but only at TIME.
+His people think water is QUALITY.
+A JOB comes to scrape his BODYPART.
+ANIMALS live in the folds of his BODYPART.
+He is MOOD if his OBJECT is dirty.
+He perfumes himself with FOOD.
+[weather and seasons]
+On PLANET it rains MATERIAL for NUMBER days.
+He can feel WEATHER in his BODYPART.
+In the WEATHER his skin turns COLOUR and TEXTURE.
+WEATHER makes the ANIMALS MOOD.
+Every SEASON the PLACES VERB.
+He hides from the WEATHER in a OBJECT.
+After WEATHER the air smells SMELL.
+He loves WEATHER, and goes ACTIVITY in it.
+His RELATIVE was carried off by WEATHER.
+The JOBS say the WEATHER is a SPIRIT.
+The snow there is COLOUR and tastes TASTE.
+[festivals]
+Once a year his people hold a QUALITY RITUAL.
+A SIZE ANIMAL made of MATERIAL is carried through the PLACE.
+Everyone wears a TEXTURE CLOTHING.
+Everyone eats FOOD until their BODYPARTS VERB.
+A JOB is chosen, and covered in MATERIAL.
+The night ends with ACTIVITY and a loud SOUND.
+Last year the RITUAL was QUALITY.
+He looks forward to the RITUAL with EMOTION.
+OBJECTS are thrown into a PLACE.
+He always goes dressed as a ANIMAL.
+Nobody may eat FOOD until SEASON.
+[plants and gardens]
+He grows PLANT in a OBJECT full of MATERIAL.
+PLANT sprouts from his BODYPART every SEASON.
+His garden is TEXTURE and smells SMELL.
+The PLANT there is COLOUR, and VERBS.
+He feeds his PLANT on FOOD.
+A SIZE ANIMAL guards the PLANT.
+He makes a tea from PLANT and MATERIAL.
+The PLANT in his garden tastes TASTE, and cures ILLNESS.
+He feels EMOTION among the PLANT.
+A JOB was once lost in the PLANT.
+He finds ACTIVITY in the garden QUALITY.
+[strange facts]
+His BODYPART VERBS when a ANIMAL is near.
+He has a second BODYPART, made of MATERIAL.
+He can ACTION a OBJECT without touching it.
+If left in MATERIAL he will slowly VERB.
+His shadow is COLOUR and smells SMELL.
+He has never seen a ANIMAL.
+His blood is COLOUR and tastes TASTE.
+He was once mistaken for a OBJECT.
+A ANIMAL lives in his BODYPART.
+He weighs the same as NUMBER ANIMALS.
+He can hold his breath for NUMBER days.
+He remembers being a ANIMAL.
