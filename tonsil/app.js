@@ -376,7 +376,9 @@ async function copyLink() {
   if (copied) other.catch(() => {});
   else try { await other; } catch (problem) { console.warn(problem); return; }
   $("copied").src = "icons/done.png";
-  setTimeout(() => { $("copied").src = "icons/copy.png"; }, 1600);
+  await nap(700);
+  $("sharing").close();
+  $("copied").src = "icons/copy.png";
 }
 
 // ─── SOUND ───

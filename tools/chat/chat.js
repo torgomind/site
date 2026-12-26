@@ -2,6 +2,7 @@ const SUPABASE_URL = "https://jkkygqzrbxprpnxgbjei.supabase.co";
 const SUPABASE_KEY = "sb_publishable_v4NiUy89Z9MoHgyN9wUTQw_TaJRz5Mn";
 const TABLE = "chat_messages";
 const MAX_SHOWN = 30;
+const SITE_LINK = /(?<![\w.@\/:-])(?:https?:\/\/)?(?:www\.)?torgomind\.com(?![\w-]|\.\w|:|@)(\/[^\s<>"]*)?/gi;
 const NAME_COLOURS = [
 	"#d98c8c",
 	"#d6a07a",
@@ -75,6 +76,23 @@ function showIdentity() {
 	statusLine.appendChild(makeNameSpan(myName, myName === "torgo"));
 }
 
+function fillBody(span, text) {
+	let done = 0;
+	for (const found of text.matchAll(SITE_LINK)) {
+		const path = (found[1] || "").replace(/[.,!?;:'")\]]+$/, "");
+		const shown = found[0].slice(0, found[0].length - (found[1] || "").length) + path;
+		const link = document.createElement("a");
+		link.className = "site-link";
+		link.href = "https://www.torgomind.com" + (path || "/");
+		link.target = "_blank";
+		link.rel = "noopener";
+		link.textContent = shown.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
+		span.append(text.slice(done, found.index), link);
+		done = found.index + shown.length;
+	}
+	span.append(text.slice(done));
+}
+
 function addMessage(row) {
 	const div = document.createElement("div");
 	div.className = "msg";
@@ -90,7 +108,7 @@ function addMessage(row) {
 	}
 	const bodySpan = document.createElement("span");
 	bodySpan.className = "body";
-	bodySpan.textContent = row.body;
+	fillBody(bodySpan, String(row.body));
 	div.appendChild(makeNameSpan(row.name, row.is_admin === true));
 	div.appendChild(bodySpan);
 	log.appendChild(div);
