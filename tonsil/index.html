@@ -21,20 +21,20 @@
 </head>
 <body class="loading">
 <main id="screen">
-  <canvas id="world" aria-label="The creature"></canvas>
+  <canvas id="world" aria-label="Creature"></canvas>
   <div id="veil"></div>
   <header id="caption"><h1 id="alien"><span id="script" aria-hidden="true"></span><span id="plain"></span></h1><p id="english"></p></header>
   <button id="mute" data-act="mute" aria-label="Sound"><img src="icons/sound_on.png" alt=""></button>
   <img id="hint" src="icons/tap.png" alt="" hidden>
   <div id="tools">
-    <button id="book" data-act="story" aria-label="Read about it" title="Read about it"><canvas id="cover" width="80" height="54"></canvas></button>
-    <button data-act="share" aria-label="Share" title="Share"><img src="icons/share.png" alt=""></button>
+    <button id="book" data-act="story" aria-label="Learn more" title="Learn more"><canvas id="cover" width="80" height="54"></canvas></button>
+    <button id="getLink" data-act="share">Get link</button>
   </div>
   <div id="notice" role="status"></div>
 </main>
 <section id="panel">
   <form id="talk">
-    <textarea id="say" rows="1" maxlength="240" autocomplete="off" enterkeyhint="send" aria-label="Words for it to say"></textarea>
+    <textarea id="say" rows="1" maxlength="240" autocomplete="off" enterkeyhint="send" aria-label="Say something"></textarea>
     <button id="sayIt" aria-label="Say" title="Say"><img src="icons/say.png" alt=""></button>
   </form>
   <div class="four" id="verbs">
@@ -47,17 +47,11 @@
   <img id="maker" src="icons/logo.png" width="336" height="104" alt="Orbital Yoghurt Tonsil by Torgomind Procrustics">
 </section>
 <aside id="story" hidden></aside>
-<dialog id="sharing" aria-labelledby="shareName">
-  <div class="line"><h2 id="shareName"></h2><button data-act="closeShare" aria-label="Close" title="Close"><img src="icons/close.png" alt=""></button></div>
-  <output id="seed"></output>
-  <div class="two">
-    <button id="send" data-act="send" aria-label="Send link" title="Send link"><img src="icons/share.png" alt=""></button>
-    <button data-act="copyLink" aria-label="Copy link" title="Copy link"><img id="copied" src="icons/copy.png" alt=""></button>
+<dialog id="sharing" aria-label="Link">
+  <div class="line">
+    <output id="link"></output>
+    <button data-act="copyLink" aria-label="Copy" title="Copy"><img id="copied" src="icons/copy.png" alt=""></button>
   </div>
-  <form id="planting">
-    <div class="line"><input id="friend" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="4m3f3" aria-label="A seed from a friend"><button aria-label="Grow this seed" title="Grow this seed"><img src="icons/plant.png" alt=""></button></div>
-    <p id="wilted" role="alert"></p>
-  </form>
 </dialog>
 <div id="loading"><img src="icons/logo.png" width="336" height="104" alt="Orbital Yoghurt Tonsil by Torgomind Procrustics"><p id="loadingText"></p></div>
 <noscript><p>Turn on JavaScript to meet the creatures.</p></noscript>

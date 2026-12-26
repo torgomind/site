@@ -160,14 +160,17 @@ function newCreature(kind = lastKind) {
   return hatch(() => randomGenome(kind));
 }
 
-function mutate() {
+async function mutate() {
   const seed = changeSeed();
-  return hatch(() => after(genome, mutated(genome, seed), toLetters(seed, 4)));
+  const words = $("say").value;
+  const typed = words !== (genome.voice.say || introduce(genome));
+  await hatch(() => after(genome, mutated(genome, seed), toLetters(seed, 4)));
+  if (typed) $("say").value = words;
 }
 
 function speak(text) {
-  const next = told(genome, text);
-  become(after(genome, next, next.voice.say && next.voice.say === introduce(genome) ? "a" : `a${packText(next.voice.say)}`, /-a[^-]*$/), { sameWorld: true });
+  larynx.stop();
+  return sing(told(genome, text.slice(0, 240)).voice, false);
 }
 
 // ─── THE BOOK ───
@@ -240,7 +243,7 @@ function poemSheet(author, verses) {
   page.append(...verses, Object.assign(document.createElement("p"), { className: "signature", textContent: author }));
   const sheet = Object.assign(document.createElement("div"), { className: "sheet" });
   sheet.append(page);
-  const button = iconButton("say", "Perform the poem", () => (button.classList.contains("active") ? hush() : perform(button, page)));
+  const button = iconButton("say", "Perform poem", () => (button.classList.contains("active") ? hush() : perform(button, page)));
   button.classList.add("perform");
   const recital = Object.assign(document.createElement("div"), { className: "recital" });
   recital.append(button, sheet);
@@ -260,7 +263,7 @@ async function perform(button, page) {
   const lines = [...page.querySelectorAll(".verse p")];
   const voice = { ...structuredClone(genome.voice), reads: "English", mouth: Math.max(0.5, genome.voice.mouth) };
   const prepare = (line) => { const made = line ? larynx.render({ ...voice, say: line.textContent }) : null; made?.catch(() => {}); return made; };
-  wear(button, "stop", "Stop the poem");
+  wear(button, "stop", "Stop poem");
   button.classList.add("active");
   try {
     let next = prepare(lines[0]);
@@ -279,7 +282,7 @@ async function perform(button, page) {
   } finally {
     if (mine === turn && !page.isConnected) larynx.stop();
     page.querySelector(".spoken")?.classList.remove("spoken");
-    wear(button, "say", "Perform the poem");
+    wear(button, "say", "Perform poem");
     button.classList.remove("active");
   }
 }
@@ -345,49 +348,34 @@ function linkedSeeds() {
   return [...new Set([plain, raw])];
 }
 
-async function readSeeds(texts) {
-  let trouble = null;
-  for (const text of texts) try { return await readSeed(text); } catch (problem) { trouble = problem; }
-  throw trouble;
+function wordless(made) {
+  if (made.voice.say) made.voice.say = introduce(made);
+  return made;
 }
 
-function seedsIn(text) {
-  const plain = text.trim();
-  const at = plain.indexOf("#");
-  if (at < 0) return [plain];
-  const tail = plain.slice(at + 1);
-  try { return [decodeURIComponent(tail), tail]; } catch { return [tail]; }
+async function readSeeds(texts) {
+  let trouble = null;
+  for (const text of texts) try { return wordless(await readSeed(text.startsWith("own-") ? text : text.replace(/-a[^-]*/gi, ""))); } catch (problem) { trouble = problem; }
+  throw trouble;
 }
 
 async function openShare() {
   await showSeed();
-  $("shareName").textContent = genome.title;
-  $("shareName").style.setProperty("--letters", genome.title.length);
-  $("seed").textContent = code;
-  $("seed").classList.toggle("long", code.length > 18);
-  $("send").hidden = !navigator.share;
-  $("friend").value = $("wilted").textContent = "";
+  $("link").textContent = linkFor(code);
   $("sharing").showModal();
-  $("seed").scrollTop = 0;
+  $("link").scrollTop = 0;
 }
 
 async function copyLink() {
-  const link = linkFor(code);
-  try { await navigator.clipboard.writeText(link); } catch {
-    const holder = Object.assign(document.createElement("textarea"), { value: link, readOnly: true });
-    $("sharing").append(holder);
-    holder.select();
-    const copied = document.execCommand("copy");
-    holder.remove();
-    if (!copied) throw new Error("This browser would not copy the link. Copy it from the address bar.");
-  }
+  const link = $("link").textContent;
+  getSelection().selectAllChildren($("link"));
+  let copied = false;
+  try { copied = document.execCommand("copy"); } catch { copied = false; }
+  const other = Promise.race([navigator.clipboard?.writeText(link) ?? Promise.reject(new Error("No clipboard")), nap(1000).then(() => { throw new Error("Too slow"); })]);
+  if (copied) other.catch(() => {});
+  else try { await other; } catch (problem) { console.warn(problem); return; }
   $("copied").src = "icons/done.png";
   setTimeout(() => { $("copied").src = "icons/copy.png"; }, 1600);
-}
-
-async function sendLink() {
-  try { await navigator.share({ title: genome.title, text: `This is ${genome.title}.`, url: linkFor(code) }); } catch (problem) { if (problem.name !== "AbortError") throw problem; return; }
-  $("sharing").close();
 }
 
 // ─── SOUND ───
@@ -398,7 +386,7 @@ function setSound() {
   larynx.volume.gain.value = muted ? 0 : VOLUME;
   ambience.loudness(muted ? 0 : VOLUME);
   document.querySelector("#mute img").src = `icons/sound_${muted ? "off" : "on"}.png`;
-  $("mute").setAttribute("aria-label", muted ? "Turn sound on" : "Turn sound off");
+  $("mute").setAttribute("aria-label", muted ? "Sound on" : "Sound off");
 }
 
 async function wake() {
@@ -416,9 +404,7 @@ const actions = {
   undo: () => { const old = past.at(-1); return old && hatch(() => past.pop(), { store: false }); },
   story: openStory,
   share: openShare,
-  send: sendLink,
   copyLink,
-  closeShare: () => $("sharing").close(),
   mute: () => { muted = !muted; localStorage.setItem("muted", muted ? "yes" : "no"); setSound(); },
 };
 
@@ -441,6 +427,7 @@ function wireUp() {
   for (const button of document.querySelectorAll("[data-act]")) button.onclick = () => guarded(() => actions[button.dataset.act]());
   world.onPoke = poked;
   $("alien").onclick = () => $("alien").classList.toggle("english");
+  document.body.classList.toggle("local", !/(^|\.)torgomind\.com$/.test(location.hostname));
   $("talk").onsubmit = (e) => { e.preventDefault(); $("say").blur(); guarded(() => speak($("say").value.replace(/\s+/g, " ").trim())); };
   $("panel").onmousedown = (e) => { if (e.target.closest("button")) e.preventDefault(); };
   $("panel").addEventListener("click", (e) => { if (e.target.closest("button")) $("say").blur(); });
@@ -452,16 +439,6 @@ function wireUp() {
   $("sayIt").onpointerdown = (e) => e.preventDefault();
   $("say").onfocus = () => { document.body.classList.add("typing"); $("say").select(); };
   $("say").onblur = () => setTimeout(() => document.body.classList.remove("typing"), 60);
-  $("planting").onsubmit = (e) => {
-    e.preventDefault();
-    guarded(async () => {
-      let next = null;
-      try { next = await readSeeds(seedsIn($("friend").value)); } catch (problem) { $("wilted").textContent = problem.message; return; }
-      $("friend").blur();
-      $("sharing").close();
-      await hatch(() => next);
-    });
-  };
   $("sharing").onclick = (e) => { if (e.target === $("sharing")) $("sharing").close(); };
   for (const kind of ["pointerup", "touchend", "click", "keydown"]) addEventListener(kind, () => { wake(); }, { passive: true });
   document.addEventListener("visibilitychange", () => { if (document.hidden) larynx.audio.suspend(); else if (heard) larynx.audio.resume(); });
@@ -472,7 +449,7 @@ function wireUp() {
     guarded(async () => { try { const next = await readSeeds(seeds); closeStory(true); await hatch(() => next); } finally { writeLink(); } });
   });
   addEventListener("keydown", (e) => {
-    if (e.target.matches("input") || $("sharing").open || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+    if (e.target.matches("input, textarea") || $("sharing").open || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
     const act = { " ": () => newCreature(), Enter: actions.hear, x: actions.inside, t: actions.tweak, z: actions.undo, l: openStory }[e.key.length > 1 ? e.key : e.key.toLowerCase()];
     if (!act || (e.target.matches("button") && (e.key === " " || e.key === "Enter"))) return;
     e.preventDefault();
