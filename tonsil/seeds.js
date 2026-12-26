@@ -207,6 +207,6 @@ async function readSeed(text) {
     if (!voice?.organs || !traits?.plan || !Number.isFinite(seed)) throw new Error();
     return { voice, traits, seed };
   } catch {
-    throw new Error(`That is not a whole seed. They look like ${shortSeed("cute", 48213)}.`);
+    throw new Error("Broken link.");
   }
 }

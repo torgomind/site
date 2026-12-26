@@ -133,7 +133,7 @@ class Larynx {
     this.audio.resume();
     if (mode === "mic" && !this.mic) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).catch((problem) => {
-        throw new Error(problem.name === "NotFoundError" ? "No microphone found. Plug one in and try again." : "The browser blocked the microphone. Allow it with the icon in the address bar.");
+        throw new Error(problem.name === "NotFoundError" ? "No microphone." : "Microphone blocked.");
       });
       this.mic = { stream, source: this.audio.createMediaStreamSource(stream) };
       this.mic.source.connect(await this.throat());

@@ -4,10 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orbital Yoghurt Tonsil by Torgomind Procrustics</title>
-<meta name="description" content="Every tap grows a new creature with its own voice, its own planet and its own life story.">
 <meta name="theme-color" content="#0a070c">
 <meta property="og:title" content="Orbital Yoghurt Tonsil">
-<meta property="og:description" content="Someone sent you a creature. Tap to meet it.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://www.torgomind.com/tonsil/icons/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -54,14 +52,14 @@
   </div>
 </dialog>
 <div id="loading"><img src="icons/logo.png" width="336" height="104" alt="Orbital Yoghurt Tonsil by Torgomind Procrustics"><p id="loadingText"></p></div>
-<noscript><p>Turn on JavaScript to meet the creatures.</p></noscript>
+<noscript><p>Needs JavaScript.</p></noscript>
 <script>
 const stuck = (text) => {
   document.getElementById("loading").classList.add("stuck", "cut");
   document.getElementById("loadingText").textContent = text;
 };
-addEventListener("error", (e) => { if (e.target.tagName === "SCRIPT") stuck("Part of the page did not arrive. Check your internet, then reload."); }, true);
-if (location.protocol === "file:") stuck("Close this page and open Try on this PC instead.");
+addEventListener("error", (e) => { if (e.target.tagName === "SCRIPT") stuck("Failed to load. Refresh the page."); }, true);
+if (location.protocol === "file:") stuck("Open Try on this PC.bat");
 </script>
 <script defer src="lib/three.js"></script>
 <script defer src="skin_list.js"></script>

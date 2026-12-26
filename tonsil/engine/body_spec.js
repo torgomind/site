@@ -5,86 +5,86 @@ const FILLINGS = ["air", "helium", "heavy gas", "water", "honey", "foam"];
 
 const BODY_SECTIONS = [
   { title: "Voice", controls: [
-    { key: "pitch", label: "Pitch", low: 12, high: 2400, inc: 1, start: 110, unit: "Hz", log: true, tip: "How fast the voice boxes buzz. Under 40 you hear separate clicks, 200 is a woman, 1000 and up is a bird." },
-    { key: "length", label: "Length", low: 40, high: 8000, inc: 10, start: 1600, unit: "ms", log: true, tip: "How long one sound lasts. Typed words and acted sounds set their own length." },
-    { key: "strain", label: "Strain", low: 0, high: 1, inc: 0.01, start: 0.3, tip: "Pushes every voice box towards its breaking point. The Strain curve shapes it over time." },
-    { key: "breath", label: "Breath", low: -60, high: 6, inc: 1, start: -26, unit: "dB", tip: "Air leaking through. It pulses with the voice. Fully left is off." },
-    { key: "mouth", label: "Mouth open", low: 0, high: 1, inc: 0.01, start: 0.5, tip: "Closed is a hum, and any sacs carry the sound instead." },
-    { key: "attack", label: "Swell in", low: 3, high: 1500, inc: 1, start: 80, unit: "ms", log: true, tip: "Short bites, long creeps in." },
-    { key: "release", label: "Die away", low: 3, high: 2500, inc: 1, start: 250, unit: "ms", log: true, tip: "How slowly the end fades." } ] },
+    { key: "pitch", label: "Pitch", low: 12, high: 2400, inc: 1, start: 110, unit: "Hz", log: true },
+    { key: "length", label: "Length", low: 40, high: 8000, inc: 10, start: 1600, unit: "ms", log: true },
+    { key: "strain", label: "Strain", low: 0, high: 1, inc: 0.01, start: 0.3 },
+    { key: "breath", label: "Breath", low: -60, high: 6, inc: 1, start: -26, unit: "dB" },
+    { key: "mouth", label: "Mouth open", low: 0, high: 1, inc: 0.01, start: 0.5 },
+    { key: "attack", label: "Swell in", low: 3, high: 1500, inc: 1, start: 80, unit: "ms", log: true },
+    { key: "release", label: "Die away", low: 3, high: 2500, inc: 1, start: 250, unit: "ms", log: true } ] },
   { title: "Throat", controls: [
-    { key: "throat", label: "Length", low: 4, high: 90, inc: 0.5, start: 20, unit: "cm", log: true, tip: "The body size control. A bird is about 5, a woman 14, a man 17, a cow 60. You can also drag the mouth end." },
-    { key: "living", label: "Filled with", choices: FILLINGS, start: "air", tip: "What the throat is full of. Sound races through helium and water, and crawls through heavy gas and foam." },
-    { key: "sponge", label: "Sponge", low: 0, high: 1, inc: 0.01, start: 0, tip: "Lines the throat with spongy fibre, which soaks up the top end." },
-    { key: "hair", label: "Hairs", low: 0, high: 1, inc: 0.01, start: 0, tip: "Hairs along the walls. They rustle in the air and buzz against loud sounds." },
-    { key: "flesh", label: "Flabby", low: 0, high: 1, inc: 0.01, start: 0.2, tip: "Left is hard and ringing like bone, right is loose fat that swallows the resonance." },
-    { key: "writhe", label: "Writhe", low: 0, high: 1, inc: 0.01, start: 0, tip: "Swallowing waves that travel along the throat." },
-    { key: "writheSpeed", label: "Writhe speed", low: 0.2, high: 16, inc: 0.1, start: 2, unit: "Hz", log: true, tip: "Slow is digesting, fast is a gargle." } ] },
+    { key: "throat", label: "Length", low: 4, high: 90, inc: 0.5, start: 20, unit: "cm", log: true },
+    { key: "living", label: "Filled with", choices: FILLINGS, start: "air" },
+    { key: "sponge", label: "Sponge", low: 0, high: 1, inc: 0.01, start: 0 },
+    { key: "hair", label: "Hairs", low: 0, high: 1, inc: 0.01, start: 0 },
+    { key: "flesh", label: "Flabby", low: 0, high: 1, inc: 0.01, start: 0.2 },
+    { key: "writhe", label: "Writhe", low: 0, high: 1, inc: 0.01, start: 0 },
+    { key: "writheSpeed", label: "Writhe speed", low: 0.2, high: 16, inc: 0.1, start: 2, unit: "Hz", log: true } ] },
   { title: "Nerves", controls: [
-    { key: "chaos", label: "Chaos", low: 0, high: 0.35, inc: 0.005, start: 0.06, tip: "Unplanned drift in everything. Also decides how different each new take is." },
-    { key: "breaks", label: "Voice breaks", low: 0, high: 1, inc: 0.01, start: 0, tip: "Sudden cracks where the voice snaps to another pitch or falls apart." },
-    { key: "gasp", label: "Gasps", low: 0, high: 1, inc: 0.01, start: 0, tip: "Wheezing breaths in, before the sound and between bursts." },
-    { key: "vibrato", label: "Waver", low: 0, high: 5, inc: 0.05, start: 0, unit: "st", tip: "Slow pitch wobble. About 0.4 is a singer." },
-    { key: "vibratoSpeed", label: "Waver speed", low: 1, high: 20, inc: 0.1, start: 5.2, unit: "Hz", tip: "Around 5 is a singer, 10 and up is a bleat." },
-    { key: "trill", label: "Trill", low: 0, high: 24, inc: 0.5, start: 0, unit: "st", tip: "Flips between two notes." },
-    { key: "trillSpeed", label: "Trill speed", low: 2, high: 60, inc: 0.5, start: 12, unit: "Hz", log: true, tip: "10 to 20 is a bird. Over 30 turns to a buzz." } ] },
+    { key: "chaos", label: "Chaos", low: 0, high: 0.35, inc: 0.005, start: 0.06 },
+    { key: "breaks", label: "Voice breaks", low: 0, high: 1, inc: 0.01, start: 0 },
+    { key: "gasp", label: "Gasps", low: 0, high: 1, inc: 0.01, start: 0 },
+    { key: "vibrato", label: "Waver", low: 0, high: 5, inc: 0.05, start: 0, unit: "st" },
+    { key: "vibratoSpeed", label: "Waver speed", low: 1, high: 20, inc: 0.1, start: 5.2, unit: "Hz" },
+    { key: "trill", label: "Trill", low: 0, high: 24, inc: 0.5, start: 0, unit: "st" },
+    { key: "trillSpeed", label: "Trill speed", low: 2, high: 60, inc: 0.5, start: 12, unit: "Hz", log: true } ] },
   { title: "Melody and repeats", controls: [
-    { key: "notes", label: "Notes", low: 0, high: 24, inc: 1, start: 0, tip: "How many notes to wander through in each burst. 0 is none, just the pitch curve." },
-    { key: "noteRange", label: "Note range", low: 1, high: 24, inc: 1, start: 7, unit: "st", tip: "How far the notes stray from the main pitch." },
-    { key: "glide", label: "Glide", low: 1, high: 400, inc: 1, start: 60, unit: "ms", log: true, tip: "How smoothly one note slides into the next." },
-    { key: "tuned", label: "Notes are", choices: ["in tune", "free"], start: "in tune", tip: "In tune uses a simple five note scale. Free lands anywhere." },
-    { key: "count", label: "Bursts", low: 1, high: 24, inc: 1, start: 1, tip: "How many sounds in a row." },
-    { key: "gap", label: "Gap", low: 0, high: 1000, inc: 5, start: 90, unit: "ms", tip: "Silence between bursts." },
-    { key: "uneven", label: "Uneven", low: 0, high: 1, inc: 0.01, start: 0.2, tip: "Makes bursts and notes different lengths, pitches and loudness." },
-    { key: "slowdown", label: "Wind down", low: 0, high: 2, inc: 0.05, start: 0, tip: "Later bursts get longer and further apart." },
-    { key: "fade", label: "Tire out", low: 0, high: 30, inc: 1, start: 0, unit: "dB", tip: "Later bursts get quieter." } ] },
+    { key: "notes", label: "Notes", low: 0, high: 24, inc: 1, start: 0 },
+    { key: "noteRange", label: "Note range", low: 1, high: 24, inc: 1, start: 7, unit: "st" },
+    { key: "glide", label: "Glide", low: 1, high: 400, inc: 1, start: 60, unit: "ms", log: true },
+    { key: "tuned", label: "Notes are", choices: ["in tune", "free"], start: "in tune" },
+    { key: "count", label: "Bursts", low: 1, high: 24, inc: 1, start: 1 },
+    { key: "gap", label: "Gap", low: 0, high: 1000, inc: 5, start: 90, unit: "ms" },
+    { key: "uneven", label: "Uneven", low: 0, high: 1, inc: 0.01, start: 0.2 },
+    { key: "slowdown", label: "Wind down", low: 0, high: 2, inc: 0.05, start: 0 },
+    { key: "fade", label: "Tire out", low: 0, high: 30, inc: 1, start: 0, unit: "dB" } ] },
 ];
 
 const BODY_CURVES = [
-  { key: "curvePitch", label: "Pitch", low: -24, high: 24, start: [0, 3, 1, -2, -6], unit: "st", tip: "Bends the pitch from start to end of one burst." },
-  { key: "curveLoud", label: "Loudness", low: -40, high: 0, start: [0, 0, 0, 0, 0], unit: "dB", tip: "Loudness from start to end of one burst." },
-  { key: "curveMouth", label: "Mouth", low: 0, high: 2, start: [0.3, 1, 1.2, 1, 0.3], unit: "x", tip: "Opens and closes the mouth." },
-  { key: "curveThroat", label: "Throat length", low: 0.4, high: 2, start: [1, 1, 1, 1, 1], unit: "x", tip: "Stretches the whole throat during the sound." },
-  { key: "curveDamage", label: "Strain", low: 0, high: 1, start: [0.4, 0.8, 1, 1, 1], unit: "x", tip: "Shapes the Strain slider over time." },
-  { key: "curveSwell", label: "Sacs inflate", low: 0, high: 2, start: [0.5, 1, 1.2, 1.1, 0.8], unit: "x", tip: "Blows the air sacs up and lets them down." },
-  { key: "curveBout", label: "Across bursts", low: -18, high: 18, start: [0, 0, 0, 0, 0], unit: "st", tip: "Bends the pitch from the first burst to the last. Needs more than one burst." },
+  { key: "curvePitch", label: "Pitch", low: -24, high: 24, start: [0, 3, 1, -2, -6], unit: "st" },
+  { key: "curveLoud", label: "Loudness", low: -40, high: 0, start: [0, 0, 0, 0, 0], unit: "dB" },
+  { key: "curveMouth", label: "Mouth", low: 0, high: 2, start: [0.3, 1, 1.2, 1, 0.3], unit: "x" },
+  { key: "curveThroat", label: "Throat length", low: 0.4, high: 2, start: [1, 1, 1, 1, 1], unit: "x" },
+  { key: "curveDamage", label: "Strain", low: 0, high: 1, start: [0.4, 0.8, 1, 1, 1], unit: "x" },
+  { key: "curveSwell", label: "Sacs inflate", low: 0, high: 2, start: [0.5, 1, 1.2, 1.1, 0.8], unit: "x" },
+  { key: "curveBout", label: "Across bursts", low: -18, high: 18, start: [0, 0, 0, 0, 0], unit: "st" },
 ];
 
 // ─── ORGANS ───
 
-const AT = { key: "at", label: "Position", low: 0, high: 1, inc: 0.01, start: 0.5, tip: "Where it sits, from the lungs to the lips. Drag it on the picture too." };
+const AT = { key: "at", label: "Position", low: 0, high: 1, inc: 0.01, start: 0.5 };
 
 const ORGANS = {
-  box: { label: "Voice box", colour: "#f08a6c", tip: "Something that makes the sound. Add several and each one sings its own line.", dials: [
-    { key: "reed", label: "Kind", choices: ["cords", "wild cords", "bird", "whistle", "scraper", "flap"], start: "cords", tip: "Cords are a clean mammal voice. Wild cords are simulated flesh that can tip into chaos. Bird is a pure tone, scraper is an insect, flap is wet lips." },
+  box: { label: "Voice box", colour: "#f08a6c", dials: [
+    { key: "reed", label: "Kind", choices: ["cords", "wild cords", "bird", "whistle", "scraper", "flap"], start: "cords" },
     { ...AT, start: 0 },
-    { key: "shift", label: "Its pitch", low: -36, high: 36, inc: 0.5, start: 0, unit: "st", tip: "Relative to the main pitch." },
-    { key: "level", label: "Loudness", low: 0, high: 1.5, inc: 0.01, start: 1, tip: "How strongly it sings." },
-    { key: "edge", label: "Edge", low: 0, high: 1, inc: 0.01, start: 0.55, tip: "Left is soft and breathy, right is pressed and buzzy. For a scraper it is how high the shell rings." },
-    { key: "unstable", label: "Unstable", low: 0, high: 1, inc: 0.01, start: 0.15, tip: "Lopsided cords, split notes and real chaos." },
-    { key: "will", label: "Own will", low: 0, high: 1, inc: 0.01, start: 0, tip: "How far its pitch wanders off by itself." },
-    { key: "late", label: "Late", low: 0, high: 600, inc: 5, start: 0, unit: "ms", tip: "Follows the main voice this far behind." } ] },
-  sac: { label: "Air sac", colour: "#e8c15a", tip: "A bladder on the side of the throat. It hums at its own note and steals others.", dials: [
+    { key: "shift", label: "Its pitch", low: -36, high: 36, inc: 0.5, start: 0, unit: "st" },
+    { key: "level", label: "Loudness", low: 0, high: 1.5, inc: 0.01, start: 1 },
+    { key: "edge", label: "Edge", low: 0, high: 1, inc: 0.01, start: 0.55 },
+    { key: "unstable", label: "Unstable", low: 0, high: 1, inc: 0.01, start: 0.15 },
+    { key: "will", label: "Own will", low: 0, high: 1, inc: 0.01, start: 0 },
+    { key: "late", label: "Late", low: 0, high: 600, inc: 5, start: 0, unit: "ms" } ] },
+  sac: { label: "Air sac", colour: "#e8c15a", dials: [
     { ...AT, start: 0.4 },
-    { key: "size", label: "Size", low: 0.3, high: 16, inc: 0.1, start: 3, unit: "cm", log: true, tip: "Bigger is a deeper hum. Drag the ring on the picture." },
-    { key: "neck", label: "Neck", low: 0.1, high: 3, inc: 0.05, start: 0.7, unit: "cm", log: true, tip: "The opening into the throat. Wide couples strongly." },
-    { key: "fill", label: "Filled with", choices: FILLINGS, start: "air", tip: "What is inside this sac." },
-    { key: "skin", label: "Thin skin", low: 0, high: 1, inc: 0.01, start: 0.3, tip: "Thin skin lets the sac sing outwards, like a frog." } ] },
-  mouth: { label: "Extra mouth", colour: "#6fc3b8", tip: "Another way out, on its own side tube.", dials: [
+    { key: "size", label: "Size", low: 0.3, high: 16, inc: 0.1, start: 3, unit: "cm", log: true },
+    { key: "neck", label: "Neck", low: 0.1, high: 3, inc: 0.05, start: 0.7, unit: "cm", log: true },
+    { key: "fill", label: "Filled with", choices: FILLINGS, start: "air" },
+    { key: "skin", label: "Thin skin", low: 0, high: 1, inc: 0.01, start: 0.3 } ] },
+  mouth: { label: "Extra mouth", colour: "#6fc3b8", dials: [
     { ...AT, start: 0.6 },
-    { key: "size", label: "Tube length", low: 1, high: 50, inc: 0.5, start: 6, unit: "cm", log: true, tip: "How far this mouth is from the throat. Different lengths sing different vowels." },
-    { key: "neck", label: "Width", low: 0.1, high: 4, inc: 0.05, start: 0.8, unit: "cm", log: true, tip: "How wide the tube is." },
-    { key: "fill", label: "Filled with", choices: FILLINGS, start: "air", tip: "What is inside this side tube." } ] },
-  tongue: { label: "Tongue", colour: "#e58fb0", tip: "Soft flesh that chokes the throat. The first one also shapes vowels. Add as many as you like.", dials: [
+    { key: "size", label: "Tube length", low: 1, high: 50, inc: 0.5, start: 6, unit: "cm", log: true },
+    { key: "neck", label: "Width", low: 0.1, high: 4, inc: 0.05, start: 0.8, unit: "cm", log: true },
+    { key: "fill", label: "Filled with", choices: FILLINGS, start: "air" } ] },
+  tongue: { label: "Tongue", colour: "#e58fb0", dials: [
     { ...AT, start: 0.7 },
-    { key: "height", label: "Height", low: 0, high: 1, inc: 0.01, start: 0.5, tip: "How far it reaches across the throat. Nearly shut makes it hiss." },
-    { key: "size", label: "Fatness", low: 0, high: 1, inc: 0.01, start: 0.4, tip: "How much of the throat it fills." },
-    { key: "flap", label: "Floppy", low: 0, high: 1, inc: 0.01, start: 0, tip: "A soft tongue flutters in the breath." },
-    { key: "flapSpeed", label: "Flap speed", low: 1, high: 60, inc: 0.5, start: 22, unit: "Hz", log: true, tip: "Around 25 is a rolled R, under 8 is lapping." } ] },
-  liquid: { label: "Puddle", colour: "#7fb2ea", tip: "Something wet sitting in the throat, for the voice to gargle through.", dials: [
-    { key: "liquid", label: "What", choices: ["water", "slime", "honey", "foam"], start: "slime", tip: "Water bubbles quickly, honey glugs slowly, foam fizzes." },
+    { key: "height", label: "Height", low: 0, high: 1, inc: 0.01, start: 0.5 },
+    { key: "size", label: "Fatness", low: 0, high: 1, inc: 0.01, start: 0.4 },
+    { key: "flap", label: "Floppy", low: 0, high: 1, inc: 0.01, start: 0 },
+    { key: "flapSpeed", label: "Flap speed", low: 1, high: 60, inc: 0.5, start: 22, unit: "Hz", log: true } ] },
+  liquid: { label: "Puddle", colour: "#7fb2ea", dials: [
+    { key: "liquid", label: "What", choices: ["water", "slime", "honey", "foam"], start: "slime" },
     { ...AT, start: 0.45 },
-    { key: "size", label: "Amount", low: 0, high: 1, inc: 0.01, start: 0.6, tip: "How much is in there. Full keeps blocking the throat." } ] },
+    { key: "size", label: "Amount", low: 0, high: 1, inc: 0.01, start: 0.6 } ] },
 };
 
 function newOrgan(kind, settings = {}) {

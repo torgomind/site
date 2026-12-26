@@ -167,33 +167,33 @@ const dial = (key, label, low, high, inc, start, unit = "", log = false) => ({ k
 const SEED = dial("seed", "Shuffle", 1, 99, 1, 1);
 
 const MODIFIERS = {
-  pitch: { label: "Pitch and speed", family: "Shape", tip: "Slower and deeper, or faster and higher, like tape.", dials: [dial("st", "Shift", -24, 24, 0.5, -5, "st")],
+  pitch: { label: "Pitch and speed", family: "Shape", dials: [dial("st", "Shift", -24, 24, 0.5, -5, "st")],
     run: (w, p) => resample(w, 2 ** (p.st / 12)) },
-  shift: { label: "Pitch only", family: "Shape", tip: "Changes pitch and keeps the length.", dials: [dial("st", "Shift", -24, 24, 0.5, -5, "st")],
+  shift: { label: "Pitch only", family: "Shape", dials: [dial("st", "Shift", -24, 24, 0.5, -5, "st")],
     run: (w, p) => resample(stretchTime(w, 2 ** (p.st / 12)), 2 ** (p.st / 12)) },
-  stretch: { label: "Stretch time", family: "Shape", tip: "Changes the length and keeps the pitch. Extreme settings smear nicely.", dials: [dial("factor", "Length", 0.25, 4, 0.05, 1.6, "x", true)],
+  stretch: { label: "Stretch time", family: "Shape", dials: [dial("factor", "Length", 0.25, 4, 0.05, 1.6, "x", true)],
     run: (w, p) => stretchTime(w, p.factor) },
-  reverse: { label: "Reverse", family: "Shape", tip: "Plays it backwards.", dials: [], run: (w) => w.slice().reverse() },
-  trim: { label: "Trim", family: "Shape", noMix: true, tip: "Cuts the start and end off.", dials: [dial("from", "Start", 0, 95, 1, 0, "%"), dial("to", "End", 5, 100, 1, 100, "%")],
+  reverse: { label: "Reverse", family: "Shape", dials: [], run: (w) => w.slice().reverse() },
+  trim: { label: "Trim", family: "Shape", noMix: true, dials: [dial("from", "Start", 0, 95, 1, 0, "%"), dial("to", "End", 5, 100, 1, 100, "%")],
     run: (w, p) => w.slice(Math.floor((w.length * p.from) / 100), Math.max(Math.floor((w.length * p.from) / 100) + 64, Math.floor((w.length * p.to) / 100))) },
-  fade: { label: "Fade", family: "Shape", noMix: true, tip: "Fades the start and end.", dials: [dial("fadeIn", "In", 0, 2000, 10, 50, "ms"), dial("fadeOut", "Out", 0, 3000, 10, 400, "ms")],
+  fade: { label: "Fade", family: "Shape", noMix: true, dials: [dial("fadeIn", "In", 0, 2000, 10, 50, "ms"), dial("fadeOut", "Out", 0, 3000, 10, 400, "ms")],
     run: (w, p) => {
       const first = toSamples(p.fadeIn);
       const last = toSamples(p.fadeOut);
       return w.map((v, i) => v * Math.min(1, i / first) * Math.min(1, (w.length - 1 - i) / last));
     } },
 
-  tremolo: { label: "Tremble", family: "Movement", tip: "Shakes the loudness.", dials: [dial("rate", "Speed", 0.5, 60, 0.5, 9, "Hz", true), dial("depth", "Depth", 0, 1, 0.01, 0.7), dial("chop", "Choppy", 0, 1, 0.01, 0.2)],
+  tremolo: { label: "Tremble", family: "Movement", dials: [dial("rate", "Speed", 0.5, 60, 0.5, 9, "Hz", true), dial("depth", "Depth", 0, 1, 0.01, 0.7), dial("chop", "Choppy", 0, 1, 0.01, 0.2)],
     run: (w, p) => w.map((v, i) => {
       const s = Math.sin((2 * Math.PI * p.rate * i) / HZ);
       const shaped = Math.tanh(s * (1 + p.chop * 12)) / Math.tanh(1 + p.chop * 12);
       return v * (1 - p.depth * (0.5 - 0.5 * shaped));
     }) },
-  wobble: { label: "Wobble", family: "Movement", tip: "Swims the pitch up and down.", dials: [dial("rate", "Speed", 0.3, 20, 0.1, 4, "Hz", true), dial("depth", "Depth", 0.1, 12, 0.1, 3, "ms")],
+  wobble: { label: "Wobble", family: "Movement", dials: [dial("rate", "Speed", 0.3, 20, 0.1, 4, "Hz", true), dial("depth", "Depth", 0.1, 12, 0.1, 3, "ms")],
     run: (w, p) => delayWobble(w, (t) => (p.depth / 1000) * (0.5 - 0.5 * Math.cos(2 * Math.PI * p.rate * t))) },
-  sweep: { label: "Moving mouth", family: "Movement", tip: "A resonant filter that opens and closes, like a slow wah.", dials: [dial("rate", "Speed", 0.1, 20, 0.1, 2, "Hz", true), dial("low", "Closed", 80, 2000, 10, 250, "Hz", true), dial("high", "Open", 200, 8000, 10, 2200, "Hz", true), dial("q", "Sharpness", 0.5, 12, 0.1, 3)],
+  sweep: { label: "Moving mouth", family: "Movement", dials: [dial("rate", "Speed", 0.1, 20, 0.1, 2, "Hz", true), dial("low", "Closed", 80, 2000, 10, 250, "Hz", true), dial("high", "Open", 200, 8000, 10, 2200, "Hz", true), dial("q", "Sharpness", 0.5, 12, 0.1, 3)],
     run: (w, p) => matchPeak(runFilter(w, "band", (t) => p.low * (p.high / p.low) ** (0.5 - 0.5 * Math.cos(2 * Math.PI * p.rate * t)), p.q), w) },
-  chorus: { label: "Chorus", family: "Movement", tip: "Thickens with three drifting copies.", dials: [dial("rate", "Speed", 0.1, 5, 0.1, 0.8, "Hz"), dial("depth", "Depth", 0.5, 12, 0.5, 4, "ms")],
+  chorus: { label: "Chorus", family: "Movement", dials: [dial("rate", "Speed", 0.1, 5, 0.1, 0.8, "Hz"), dial("depth", "Depth", 0.5, 12, 0.5, 4, "ms")],
     run: (w, p) => {
       const out = w.map((v) => v / 2);
       for (let k = 0; k < 3; k++) {
@@ -203,22 +203,22 @@ const MODIFIERS = {
       return out;
     } },
 
-  drive: { label: "Distort", family: "Damage", tip: "Overdrives it. More body and grit.", dials: [dial("amount", "Amount", 1, 40, 0.5, 6, "x", true), dial("lean", "Lopsided", 0, 1, 0.01, 0.2)],
+  drive: { label: "Distort", family: "Damage", dials: [dial("amount", "Amount", 1, 40, 0.5, 6, "x", true), dial("lean", "Lopsided", 0, 1, 0.01, 0.2)],
     run: (w, p) => {
       const top = peakOf(w) || 1;
       const offset = Math.tanh(p.lean);
       return matchPeak(runFilter(w.map((v) => Math.tanh((v / top) * p.amount + p.lean) - offset), "high", 25, 0.7), w);
     } },
-  ring: { label: "Ring modulate", family: "Damage", tip: "Multiplies it by a tone. Metallic and inhuman; low settings growl.", dials: [dial("freq", "Tone", 5, 1500, 1, 55, "Hz", true)], mixStart: 0.6,
+  ring: { label: "Ring modulate", family: "Damage", dials: [dial("freq", "Tone", 5, 1500, 1, 55, "Hz", true)], mixStart: 0.6,
     run: (w, p) => w.map((v, i) => v * Math.sin((2 * Math.PI * p.freq * i) / HZ)) },
-  crush: { label: "Crush", family: "Damage", tip: "Old console style. Lowers the quality.", dials: [dial("bits", "Bits", 2, 12, 1, 6), dial("rate", "Sample rate", 1000, 22050, 50, 8000, "Hz", true)],
+  crush: { label: "Crush", family: "Damage", dials: [dial("bits", "Bits", 2, 12, 1, 6), dial("rate", "Sample rate", 1000, 22050, 50, 8000, "Hz", true)],
     run: (w, p) => {
       const levels = 2 ** (p.bits - 1);
       const hold = HZ / p.rate;
       const top = peakOf(w) || 1;
       return w.map((_, i) => (Math.round((w[Math.floor(Math.floor(i / hold) * hold)] / top) * levels) / levels) * top);
     } },
-  stutter: { label: "Stutter", family: "Damage", tip: "Catches on little slices and repeats them.", dials: [dial("slice", "Slice", 15, 300, 5, 70, "ms", true), dial("chance", "Chance", 0, 1, 0.01, 0.4), dial("repeats", "Repeats", 1, 8, 1, 3), SEED],
+  stutter: { label: "Stutter", family: "Damage", dials: [dial("slice", "Slice", 15, 300, 5, 70, "ms", true), dial("chance", "Chance", 0, 1, 0.01, 0.4), dial("repeats", "Repeats", 1, 8, 1, 3), SEED],
     run: (w, p) => {
       const random = seeded(p.seed);
       const slice = toSamples(p.slice);
@@ -237,7 +237,7 @@ const MODIFIERS = {
       }
       return out;
     } },
-  scramble: { label: "Scramble", family: "Damage", tip: "Cuts it up and shuffles nearby pieces. Turns moans into speech from nowhere.", dials: [dial("slice", "Slice", 20, 400, 5, 90, "ms", true), dial("reach", "Shuffle distance", 1, 12, 1, 3), dial("flip", "Backwards", 0, 1, 0.01, 0.25), SEED],
+  scramble: { label: "Scramble", family: "Damage", dials: [dial("slice", "Slice", 20, 400, 5, 90, "ms", true), dial("reach", "Shuffle distance", 1, 12, 1, 3), dial("flip", "Backwards", 0, 1, 0.01, 0.25), SEED],
     run: (w, p) => {
       const random = seeded(p.seed);
       const slice = toSamples(p.slice);
@@ -256,7 +256,7 @@ const MODIFIERS = {
       return out;
     } },
 
-  crowd: { label: "Crowd", family: "Layers", tip: "Many of the same creature at once.", dials: [dial("voices", "How many", 2, 14, 1, 5), dial("detune", "Different sizes", 0, 12, 0.5, 4, "st"), dial("spread", "Spread out", 0, 1500, 10, 250, "ms"), SEED],
+  crowd: { label: "Crowd", family: "Layers", dials: [dial("voices", "How many", 2, 14, 1, 5), dial("detune", "Different sizes", 0, 12, 0.5, 4, "st"), dial("spread", "Spread out", 0, 1500, 10, 250, "ms"), SEED],
     run: (w, p) => {
       const random = seeded(p.seed);
       const copies = [];
@@ -265,7 +265,7 @@ const MODIFIERS = {
       for (const { wave, late, gain } of copies) for (let i = 0; i < wave.length && late + i < out.length; i++) out[late + i] += wave[i] * gain;
       return matchPeak(out, w);
     } },
-  rumble: { label: "Chest rumble", family: "Layers", tip: "Adds a deep tone that follows the voice. Makes it feel huge.", dials: [dial("freq", "Depth", 22, 110, 1, 42, "Hz", true), dial("amount", "Amount", 0, 1.5, 0.01, 0.6)], noMix: true,
+  rumble: { label: "Chest rumble", family: "Layers", dials: [dial("freq", "Depth", 22, 110, 1, 42, "Hz", true), dial("amount", "Amount", 0, 1.5, 0.01, 0.6)], noMix: true,
     run: (w, p) => {
       const loud = follow(w, 15, 90);
       const top = peakOf(loud) || 1;
@@ -276,7 +276,7 @@ const MODIFIERS = {
         return v + Math.tanh(1.6 * Math.sin(2 * Math.PI * phase)) * (loud[i] / top) * peak * p.amount;
       });
     } },
-  slime: { label: "Slime", family: "Layers", tip: "Wet pops and bubbles wherever the voice is loud.", dials: [dial("density", "Bubbles", 2, 90, 1, 26, "/s", true), dial("tone", "Tone", 150, 2500, 10, 550, "Hz", true), dial("amount", "Amount", 0, 1.5, 0.01, 0.5), SEED], noMix: true,
+  slime: { label: "Slime", family: "Layers", dials: [dial("density", "Bubbles", 2, 90, 1, 26, "/s", true), dial("tone", "Tone", 150, 2500, 10, 550, "Hz", true), dial("amount", "Amount", 0, 1.5, 0.01, 0.5), SEED], noMix: true,
     run: (w, p) => {
       const random = seeded(p.seed);
       const loud = follow(w, 8, 60);
@@ -300,13 +300,13 @@ const MODIFIERS = {
       return out;
     } },
 
-  muffle: { label: "Muffle", family: "Tone", tip: "Removes the top. Behind a wall, or just less hiss.", dials: [dial("freq", "Cutoff", 100, 16000, 10, 1200, "Hz", true), dial("q", "Edge", 0.5, 8, 0.1, 0.7)],
+  muffle: { label: "Muffle", family: "Tone", dials: [dial("freq", "Cutoff", 100, 16000, 10, 1200, "Hz", true), dial("q", "Edge", 0.5, 8, 0.1, 0.7)],
     run: (w, p) => lowpass(lowpass(w, p.freq, p.q), p.freq, 0.6) },
-  thin: { label: "Thin", family: "Tone", tip: "Removes the bottom.", dials: [dial("freq", "Cutoff", 20, 3000, 5, 300, "Hz", true)],
+  thin: { label: "Thin", family: "Tone", dials: [dial("freq", "Cutoff", 20, 3000, 5, 300, "Hz", true)],
     run: (w, p) => runFilter(w, "high", p.freq, 0.7) },
-  eq: { label: "Tone balance", family: "Tone", noMix: true, tip: "Turn the low, middle and high parts up or down.", dials: [dial("low", "Low", -18, 18, 0.5, 4, "dB"), dial("mid", "Middle", -18, 18, 0.5, 0, "dB"), dial("high", "High", -18, 18, 0.5, -4, "dB")],
+  eq: { label: "Tone balance", family: "Tone", noMix: true, dials: [dial("low", "Low", -18, 18, 0.5, 4, "dB"), dial("mid", "Middle", -18, 18, 0.5, 0, "dB"), dial("high", "High", -18, 18, 0.5, -4, "dB")],
     run: (w, p) => runFilter(runFilter(runFilter(w, "lowShelf", 220, 0.7, p.low), "peak", 1000, 0.7, p.mid), "highShelf", 3500, 0.7, p.high) },
-  pipe: { label: "Drain pipe", family: "Tone", tip: "Makes it resonate as if stuck in a tube.", dials: [dial("freq", "Pipe note", 30, 800, 1, 110, "Hz", true), dial("ringing", "Ringing", 0, 0.97, 0.01, 0.8)], mixStart: 0.6,
+  pipe: { label: "Drain pipe", family: "Tone", dials: [dial("freq", "Pipe note", 30, 800, 1, 110, "Hz", true), dial("ringing", "Ringing", 0, 0.97, 0.01, 0.8)], mixStart: 0.6,
     run: (w, p) => {
       const line = new Float32Array(Math.max(2, Math.round(HZ / p.freq)));
       const out = new Float32Array(capped(w.length + HZ * p.ringing));
@@ -319,16 +319,16 @@ const MODIFIERS = {
       }
       return matchPeak(out, w);
     } },
-  squash: { label: "Squash", family: "Tone", tip: "Evens out loud and quiet. Closer and more menacing.", dials: [dial("amount", "Amount", 0, 1, 0.01, 0.6)],
+  squash: { label: "Squash", family: "Tone", dials: [dial("amount", "Amount", 0, 1, 0.01, 0.6)],
     run: (w, p) => {
       const loud = follow(w, 4, 110);
       const top = peakOf(loud) || 1;
       return matchPeak(w.map((v, i) => v * (Math.max(0.02, loud[i] / top)) ** -(p.amount * 0.85)), w);
     } },
 
-  cave: { label: "Cave", family: "Space", tip: "Reverb, from a small tunnel to a huge cavern.", dials: [dial("size", "Size", 0, 1, 0.01, 0.5), dial("damp", "Darkness", 0, 0.95, 0.01, 0.5)], mixStart: 0.3,
+  cave: { label: "Cave", family: "Space", dials: [dial("size", "Size", 0, 1, 0.01, 0.5), dial("damp", "Darkness", 0, 0.95, 0.01, 0.5)], mixStart: 0.3,
     run: (w, p) => reverberate(w, p.size, p.damp) },
-  echo: { label: "Echo", family: "Space", tip: "Distinct repeats.", dials: [dial("time", "Time", 30, 1000, 5, 280, "ms", true), dial("feedback", "Repeats", 0, 0.9, 0.01, 0.45)], mixStart: 0.4,
+  echo: { label: "Echo", family: "Space", dials: [dial("time", "Time", 30, 1000, 5, 280, "ms", true), dial("feedback", "Repeats", 0, 0.9, 0.01, 0.45)], mixStart: 0.4,
     run: (w, p) => {
       const gap = toSamples(p.time);
       const repeats = Math.min(20, Math.ceil(Math.log(0.01) / Math.log(Math.max(0.05, p.feedback))));
@@ -337,7 +337,7 @@ const MODIFIERS = {
       for (let i = gap; i < out.length; i++) out[i] += out[i - gap] * p.feedback;
       return out;
     } },
-  ghost: { label: "Reverse swell", family: "Space", tip: "The echo arrives before the voice does.", dials: [dial("size", "Size", 0, 1, 0.01, 0.35), dial("damp", "Darkness", 0, 0.95, 0.01, 0.5), dial("amount", "Amount", 0, 1, 0.01, 0.5)], noMix: true,
+  ghost: { label: "Reverse swell", family: "Space", dials: [dial("size", "Size", 0, 1, 0.01, 0.35), dial("damp", "Darkness", 0, 0.95, 0.01, 0.5), dial("amount", "Amount", 0, 1, 0.01, 0.5)], noMix: true,
     run: (w, p) => {
       const back = reverberate(w.slice().reverse(), p.size, p.damp).reverse();
       const lead = back.length - w.length;

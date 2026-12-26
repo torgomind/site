@@ -196,7 +196,7 @@ let poet = null;
 
 async function fetched(name, how) {
   const file = await fetch(`lore/${name}`);
-  if (!file.ok) throw new Error("The library did not load. Check your internet and try again.");
+  if (!file.ok) throw new Error("Failed to load.");
   return file[how]();
 }
 
@@ -356,7 +356,8 @@ function wordless(made) {
 async function readSeeds(texts) {
   let trouble = null;
   for (const text of texts) try { return wordless(await readSeed(text.startsWith("own-") ? text : text.replace(/-a[^-]*/gi, ""))); } catch (problem) { trouble = problem; }
-  throw trouble;
+  console.warn(trouble);
+  throw new Error("Broken link.");
 }
 
 async function openShare() {
@@ -371,7 +372,7 @@ async function copyLink() {
   getSelection().selectAllChildren($("link"));
   let copied = false;
   try { copied = document.execCommand("copy"); } catch { copied = false; }
-  const other = Promise.race([navigator.clipboard?.writeText(link) ?? Promise.reject(new Error("No clipboard")), nap(1000).then(() => { throw new Error("Too slow"); })]);
+  const other = Promise.race([navigator.clipboard?.writeText(link) ?? Promise.reject(new Error("clipboard")), nap(1000).then(() => { throw new Error("clipboard"); })]);
   if (copied) other.catch(() => {});
   else try { await other; } catch (problem) { console.warn(problem); return; }
   $("copied").src = "icons/done.png";
@@ -498,7 +499,7 @@ async function wakeUp() {
   await lore;
   let first = null;
   const linked = linkedSeeds();
-  if (linked.length) try { first = await readSeeds(linked); } catch { setTimeout(() => notice("That link's seed is broken, so here is someone else.", true), 900); }
+  if (linked.length) try { first = await readSeeds(linked); } catch { setTimeout(() => notice("Broken link.", true), 900); }
   become(first || randomGenome("cute"), { store: false, listen: false });
   $("hint").hidden = false;
   requestAnimationFrame(tick);
@@ -514,5 +515,5 @@ wakeUp().catch((problem) => {
   console.error(problem);
   if ($("loading").classList.contains("cut")) return;
   $("loading").classList.add("stuck");
-  $("loadingText").textContent = "This browser could not grow a creature. Try updating it, or open the page in Chrome or Safari.";
+  $("loadingText").textContent = "This browser is not supported.";
 });
