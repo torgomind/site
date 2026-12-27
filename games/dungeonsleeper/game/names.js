@@ -1,0 +1,2 @@
+// names.js
+export const NAMES = "Queequeg Tashtego Daggoo Stubb Flask Starbuck Peleg Bildad Fedallah Radney Perth Ishmael Yojo Gabriel Pip Fleece Elijah Derick Mapple Bunger Macey Mayhew Cabaco Archy Pedro Rachel Charity Hussey Scoresby Cuvier Beale Bennett Tranquo Vishnoo Samuel Jonah Perseus Gesner Coridon Venator Maudlin Piscator Gudgeon Tench Umber Penk Loach Luce Merlin Cheven Samlet Topsel Drayton Dee Skegger Philomel Aurora Barbel Dace Perch Bream Grayling Amerly Hakewill Pemble Isis Camden Wotton Varro Sargus Bartas Rottcodd Flay Groan Nettel".split(" ");

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Dungeon Sleeper</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body class="away">
+<div id="stage"><canvas id="screen"></canvas><button id="begin" aria-label="Click to start"></button></div>
+<section id="panel">
+  <canvas id="stones"></canvas>
+  <main id="menu">
+    <h1 id="title"><img src="art/menu/title.png" alt="Dungeon Sleeper"></h1>
+    <div id="top"><button id="play"></button><button id="fresh" aria-label="New dungeon" title="New dungeon"></button></div>
+    <div id="masters"></div>
+    <div id="timer" class="well"><canvas id="digits" width="126" height="38" role="timer" aria-label="Timer"></canvas><div id="keys"></div></div>
+    <div id="heading"></div>
+    <button id="auto" aria-label="Auto"></button>
+    <div id="ambience" class="well"></div>
+    <button id="debug" aria-label="Debug" aria-expanded="false"></button>
+    <div id="tests" hidden></div>
+  </main>
+  <button id="tab"><canvas id="pull" width="12" height="64"></canvas></button>
+</section>
+<p id="notice" role="status"></p>
+</body>
+</html>
