@@ -26,6 +26,7 @@
   <button id="save" data-picture="save" data-tip="save" aria-label="Save"></button>
   <button id="midi" data-picture="midi" data-tip="midi" aria-label="MIDI"></button>
   <button id="mp3" data-picture="mp3" data-tip="mp3" aria-label="MP3"></button>
+  <button id="share" data-picture="share" data-tip="share" aria-label="Share"></button>
   <label id="volume" data-tip="volume"><img src="icons/speaker3b.gif" alt="Volume"><input type="range" min="0" max="1" step="0.01"></label>
   <button id="tips" data-picture="tips" data-tip="tips" aria-label="Tips"></button>
 </header>
@@ -56,6 +57,10 @@
   <div><h2>Scale</h2><button id="close" data-icon="cross" aria-label="Close"></button></div>
   <input id="search" type="search" placeholder="Search" aria-label="Search">
   <div id="list"></div>
+</dialog>
+<dialog id="sharing" aria-label="Share">
+  <output id="link"></output>
+  <button id="copy" aria-label="Copy"></button>
 </dialog>
 <div id="menu" hidden></div>
 <p id="tip" role="tooltip" hidden></p>

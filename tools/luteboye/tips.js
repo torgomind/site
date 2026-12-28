@@ -6,6 +6,7 @@ export const TIPS = {
   save: "Keep this song in the Saved list.",
   midi: "Download the whole song as a MIDI file.",
   mp3: "Download the whole song as an MP3, with its instruments and effects.",
+  share: "Get a link to this song.",
   volume: "Volume.",
   tips: "Turn these tips on or off.",
   song: "The order the sections play in, left to right. Drag blocks to rearrange them.",

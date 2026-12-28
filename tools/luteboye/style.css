@@ -171,6 +171,11 @@ div.chords button.now { background: var(--c); color: var(--shade); }
 #scales[open] { display: flex; flex-direction: column; gap: 10px; }
 #scales > div:first-child { display: flex; justify-content: space-between; }
 #scales::backdrop { background: rgb(0 0 0 / 0.65); }
+#sharing { margin: auto; width: min(560px, calc(100vw - 24px)); padding: 14px; gap: 10px; background: var(--panel); color: var(--bone); border: 2px solid var(--gold); }
+#sharing[open] { display: flex; }
+#sharing::backdrop { background: rgb(0 0 0 / 0.65); }
+#link { flex: 1; min-width: 0; max-height: 144px; overflow-y: auto; padding: 10px; background: var(--shade); border: 1px solid var(--line); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+#copy { width: 60px; padding: 0; }
 #search { width: 100%; cursor: text; }
 #list { overflow-y: auto; scrollbar-color: var(--line) transparent; }
 #list h3 { color: var(--gold); margin: 10px 0 4px; }

@@ -7,6 +7,7 @@ import { EFFECTS } from "./engine/effects.js";
 import { SCALES } from "./engine/data.js";
 import { writeMidi } from "./engine/midi.js";
 import { writeMp3 } from "./engine/record.js";
+import { readCode, writeCode } from "./engine/share.js";
 import { Player } from "./engine/player.js";
 import { defaultGroups, groupingsOf, groupStarts, stepsPerBeat } from "./engine/rhythm.js";
 import { SHAPES } from "./engine/shapes.js";
@@ -20,7 +21,7 @@ import { TIPS } from "./tips.js";
 const $ = (id) => document.getElementById(id);
 const { TITLES } = Song;
 const PIECES = { chords: "Chords", tune: "Melody", bass: "Bass", drums: "Drums" };
-const PICTURES = { chords: "harp", tune: "lute", bass: "keyboard0a", drums: "drums0a", effects: "mixer0c", dice: "dice0a", undo: "arrow2c", save: "disk3_8b", midi: "own_midi", mp3: "own_mp3", tips: "question_mark1c", import: "door3b", open: "lock_open", shut: "lock_shut", heard: "speaker3a", muted: "speaker3f", play: "own_play", loop: "own_loop", stop: "own_stop", octave: "own_octave", way: "own_way", type: "b5_notes", density: "doc12_music", pace: "gauge0a" };
+const PICTURES = { chords: "harp", tune: "lute", bass: "keyboard0a", drums: "drums0a", effects: "mixer0c", dice: "dice0a", undo: "arrow2c", save: "disk3_8b", midi: "own_midi", mp3: "own_mp3", share: "envelope04a", copy: "b2_copy0b", copied: "b2_tick", tips: "question_mark1c", import: "door3b", open: "lock_open", shut: "lock_shut", heard: "speaker3a", muted: "speaker3f", play: "own_play", loop: "own_loop", stop: "own_stop", octave: "own_octave", way: "own_way", type: "b5_notes", density: "doc12_music", pace: "gauge0a" };
 const SECTIONS = { intro: "sunset1b", verse: "quill0b", prechorus: "fireworks1b", chorus: "fireworks0a", bridge: "bridge0d", final: "trophy0c", outro: "sunset1a" };
 const PEDALS = { filter: "funnel0b", drive: "flame0b", chorus: "bells", phaser: "swirl0d", delay: "stopwatch2a", reverb: "cave" };
 const KIT = { b: "tambourine", c: "cymbol0b", o: "hat_open", h: "hat_shut", t: "drum0f", l: "drum0d", r: "drum0b", s: "drum0a", k: "drum0c" };
@@ -186,6 +187,9 @@ function buildTop() {
     keep();
     draw();
   };
+  $("share").onclick = openShare;
+  $("copy").onclick = copyLink;
+  $("sharing").onclick = (event) => event.target === $("sharing") && $("sharing").close();
   const volume = $("volume").querySelector("input");
   volume.value = store.volume;
   player.setVolume(store.volume);
@@ -194,6 +198,58 @@ function buildTop() {
     player.setVolume(store.volume);
     keep();
   };
+}
+
+// ─── SHARING ───
+
+const HOME = "https://www.torgomind.com/tools/luteboye/";
+const nap = (ms) => new Promise((done) => setTimeout(done, ms));
+
+function openShare() {
+  notice = "";
+  try {
+    $("link").textContent = `${HOME}#${writeCode(song)}`;
+  } catch {
+    notice = "No link";
+    return draw();
+  }
+  $("copy").replaceChildren(picture("copy"));
+  hideTip();
+  $("sharing").showModal();
+  $("link").scrollTop = 0;
+}
+
+async function copyLink() {
+  getSelection().selectAllChildren($("link"));
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {}
+  if (!copied) {
+    try {
+      await navigator.clipboard.writeText($("link").textContent);
+    } catch {
+      return;
+    }
+  }
+  $("copy").replaceChildren(picture("copied"));
+  await nap(700);
+  $("sharing").close();
+}
+
+function openLink() {
+  const code = location.hash.slice(1);
+  if (!code) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  try {
+    const next = readCode(code);
+    if (player.playing) halt();
+    notice = "";
+    change(next, true, 0);
+  } catch {
+    notice = "Broken link";
+    draw();
+  }
 }
 
 function download(file, name) {
@@ -1015,7 +1071,7 @@ addEventListener("scroll", hideTip, true);
 
 addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeMenu();
-  if (event.target.matches("input[type=search]") || $("scales").open) return;
+  if (event.target.matches("input[type=search]") || $("scales").open || $("sharing").open) return;
   if (event.code === "Space") {
     event.preventDefault();
     if (!event.repeat) (player.playing ? halt() : loop(place));
@@ -1033,6 +1089,8 @@ buildTop();
 buildPart();
 player.changed = draw;
 player.load(song, place);
+openLink();
+addEventListener("hashchange", openLink);
 keep();
 draw();
 Banks.ready.then(() => {
