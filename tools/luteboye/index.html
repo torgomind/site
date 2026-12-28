@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lute Boye">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="Lute Boye">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://www.torgomind.com/tools/luteboye/art/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<title>Lute Boye</title>
+<link rel="icon" href="art/luteboye.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="backdrop" aria-hidden="true"></div>
+<header>
+  <h1>Lute Boye</h1>
+  <button id="roll" class="big" data-picture="dice play" data-tip="roll" aria-label="Roll and play"></button>
+  <button id="undo" data-picture="undo" data-tip="undo" aria-label="Undo"></button>
+  <i class="split"></i>
+  <button id="save" data-picture="save" data-tip="save" aria-label="Save"></button>
+  <button id="midi" data-picture="midi" data-tip="midi" aria-label="MIDI"></button>
+  <button id="mp3" data-picture="mp3" data-tip="mp3" aria-label="MP3"></button>
+  <label id="volume" data-tip="volume"><img src="icons/speaker3b.gif" alt="Volume"><input type="range" min="0" max="1" step="0.01"></label>
+  <button id="tips" data-picture="tips" data-tip="tips" aria-label="Tips"></button>
+</header>
+<div id="top">
+  <canvas id="boye" width="240" height="186" aria-hidden="true"></canvas>
+  <div id="beside">
+<section id="setup" aria-label="Settings">
+  <div class="field" data-lock="key"><img src="icons/key1c.gif" alt=""><select id="tonic" data-tip="key" aria-label="Key"></select></div>
+  <div class="field" data-lock="scale"><img src="icons/music_sand.gif" alt=""><button id="scale" data-tip="scale"></button></div>
+  <div id="notes" data-tip="notes"></div>
+  <div class="field" data-lock="time"><img src="icons/metronome.gif" alt=""><select id="beats" data-tip="beats" aria-label="Beats"></select><i>/</i><select id="unit" data-tip="unit" aria-label="Beat size"><option>4</option><option>8</option></select><select id="groups" data-tip="groups" aria-label="Grouping"></select></div>
+  <div class="field" data-lock="speed"><img src="icons/gauge0a.gif" alt=""><input id="speed" data-tip="speed" type="range" min="50" max="200" step="1" aria-label="Speed"><output id="tempo"></output></div>
+</section>
+  <section id="song">
+    <div class="bar">
+      <h2 data-tip="song"><img src="icons/jukebox.gif" alt="">Arrangement</h2>
+      <button id="whole" class="big" data-tip="whole"></button>
+      <select id="add" data-tip="add" aria-label="Add section"><option value="">Add</option></select>
+      <div id="saved" hidden><h3>Saved</h3><nav id="saves"></nav></div>
+    </div>
+    <nav id="form"></nav>
+  </section>
+  </div>
+</div>
+<input id="file" type="file" accept=".sf2" multiple hidden>
+<main id="part"></main>
+<dialog id="scales">
+  <div><h2>Scale</h2><button id="close" data-icon="cross" aria-label="Close"></button></div>
+  <input id="search" type="search" placeholder="Search" aria-label="Search">
+  <div id="list"></div>
+</dialog>
+<div id="menu" hidden></div>
+<p id="tip" role="tooltip" hidden></p>
+</body>
+</html>
