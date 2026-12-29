@@ -20,13 +20,15 @@
 <div id="backdrop" aria-hidden="true"></div>
 <header>
   <h1>Lute Boye</h1>
-  <button id="roll" class="big" data-picture="dice play" data-tip="roll" aria-label="Roll and play"></button>
+  <button id="roll" class="big" data-picture="dice" data-tip="roll" aria-label="Roll"></button>
   <button id="undo" data-picture="undo" data-tip="undo" aria-label="Undo"></button>
   <i class="split"></i>
-  <button id="save" data-picture="save" data-tip="save" aria-label="Save"></button>
   <button id="midi" data-picture="midi" data-tip="midi" aria-label="MIDI"></button>
   <button id="mp3" data-picture="mp3" data-tip="mp3" aria-label="MP3"></button>
   <button id="share" data-picture="share" data-tip="share" aria-label="Share"></button>
+  <button id="save" data-picture="save" data-tip="save" aria-label="Save"></button>
+  <i id="saved" class="split" hidden></i>
+  <nav id="saves" aria-label="Saved songs" hidden></nav>
   <label id="volume" data-tip="volume"><img src="icons/speaker3b.gif" alt="Volume"><input type="range" min="0" max="1" step="0.01"></label>
   <button id="tips" data-picture="tips" data-tip="tips" aria-label="Tips"></button>
 </header>
@@ -43,9 +45,12 @@
   <section id="song">
     <div class="bar">
       <h2 data-tip="song"><img src="icons/jukebox.gif" alt="">Arrangement</h2>
-      <button id="whole" class="big" data-tip="whole"></button>
       <select id="add" data-tip="add" aria-label="Add section"><option value="">Add</option></select>
-      <div id="saved" hidden><h3>Saved</h3><nav id="saves"></nav></div>
+    </div>
+    <div id="transport">
+      <button id="whole" data-tip="whole"></button>
+      <div id="track" data-tip="track"><b></b></div>
+      <output id="clock"></output>
     </div>
     <nav id="form"></nav>
   </section>

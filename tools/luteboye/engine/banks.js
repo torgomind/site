@@ -118,7 +118,24 @@ export async function soundsIn(name, drums = false) {
   return groups;
 }
 
+export async function everySound() {
+  const pool = { voices: [], drums: [] };
+  for (const name of bankNames()) {
+    for (const kind of ["voices", "drums"]) {
+      const groups = await soundsIn(name, kind === "drums").catch(() => new Map());
+      for (const [title, sounds] of groups) if (title !== "Sound effects") pool[kind].push(...sounds.map(([id]) => id));
+    }
+  }
+  return pool;
+}
+
 // ─── INSTRUMENTS ───
+
+export function nearestTo(sound) {
+  const { set, program } = readSound(sound);
+  if (set >= DRUMS) return `kit/${kits.some((kit) => kit.program === program) ? program : 0}`;
+  return `gm/${program}`;
+}
 
 async function fetchSampler(sound) {
   await ready;

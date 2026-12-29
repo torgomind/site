@@ -9,11 +9,12 @@ import { writeMidi } from "./engine/midi.js";
 import { writeMp3 } from "./engine/record.js";
 import { readCode, writeCode } from "./engine/share.js";
 import { Player } from "./engine/player.js";
-import { defaultGroups, groupingsOf, groupStarts, stepsPerBeat } from "./engine/rhythm.js";
+import { barSteps, defaultGroups, groupingsOf, groupStarts, stepsPerBeat } from "./engine/rhythm.js";
 import { SHAPES } from "./engine/shapes.js";
 import * as Song from "./engine/song.js";
 import { chordPerBar, likelihood, NOTE_NAMES, pitchOf, presetsFor } from "./engine/theory.js";
 import { baseOf } from "./engine/tune.js";
+import { FACES } from "./faces.js";
 import { Roll } from "./roll.js";
 import { Strip } from "./strip.js";
 import { TIPS } from "./tips.js";
@@ -21,7 +22,7 @@ import { TIPS } from "./tips.js";
 const $ = (id) => document.getElementById(id);
 const { TITLES } = Song;
 const PIECES = { chords: "Chords", tune: "Melody", bass: "Bass", drums: "Drums" };
-const PICTURES = { chords: "harp", tune: "lute", bass: "keyboard0a", drums: "drums0a", effects: "mixer0c", dice: "dice0a", undo: "arrow2c", save: "disk3_8b", midi: "own_midi", mp3: "own_mp3", share: "envelope04a", copy: "b2_copy0b", copied: "b2_tick", tips: "question_mark1c", import: "door3b", open: "lock_open", shut: "lock_shut", heard: "speaker3a", muted: "speaker3f", play: "own_play", loop: "own_loop", stop: "own_stop", octave: "own_octave", way: "own_way", type: "b5_notes", density: "doc12_music", pace: "gauge0a" };
+const PICTURES = { chords: "harp", tune: "lute", bass: "keyboard0a", drums: "drums0a", effects: "mixer0c", dice: "b5_dice0e", undo: "arrow2c", save: "disk3_8b", midi: "own_midi", mp3: "own_mp3", share: "envelope04a", copy: "b2_copy0b", copied: "b2_tick", tips: "question_mark1c", import: "install0d", spread: "arrows0g", open: "lock_open", shut: "lock_shut", heard: "speaker3a", muted: "speaker3f", play: "own_play", loop: "own_loop", stop: "own_stop", octave: "own_octave", way: "own_way", type: "b5_notes", density: "doc12_music", pace: "gauge0a" };
 const SECTIONS = { intro: "sunset1b", verse: "quill0b", prechorus: "fireworks1b", chorus: "fireworks0a", bridge: "bridge0d", final: "trophy0c", outro: "sunset1a" };
 const PEDALS = { filter: "funnel0b", drive: "flame0b", chorus: "bells", phaser: "swirl0d", delay: "stopwatch2a", reverb: "cave" };
 const KIT = { b: "tambourine", c: "cymbol0b", o: "hat_open", h: "hat_shut", t: "drum0f", l: "drum0d", r: "drum0b", s: "drum0a", k: "drum0c" };
@@ -37,6 +38,7 @@ const ICONS = {
   grip: "M4 2h3v3H4zM9 2h3v3H9zM4 7h3v3H4zM9 7h3v3H9zM4 12h3v3H4zM9 12h3v3H9z",
 };
 const KEEP = "luteboye";
+const ROOM = 12;
 
 const player = new Player();
 const past = [];
@@ -44,7 +46,8 @@ const made = {};
 const view = {};
 const band = new Band($("boye"));
 let store = read();
-let song = store.song ?? Song.rollAll(Song.newSong());
+let song = store.song ?? Song.newSong();
+let pool = {};
 let place = Math.min(Number.isInteger(store.place) ? store.place : 0, song.form.length - 1);
 let role = song.form[place];
 let notice = "";
@@ -60,11 +63,18 @@ function read() {
     else if (text && !text.includes('"tuneMuted":')) localStorage.setItem(`${KEEP}-before-mute`, text);
     if (kept.song) kept.song = Song.upgrade(kept.song);
     kept.saves = kept.saves.map((saved) => ({ ...saved, song: Song.upgrade(saved.song) }));
+    for (const saved of kept.saves) saved.face ??= newFace(kept.saves);
     return kept;
   } catch {
     if (text) localStorage.setItem(`${KEEP}-unread`, text);
     return fresh;
   }
+}
+
+function newFace(saves) {
+  const free = FACES.filter((face) => !saves.some((saved) => saved.face === face));
+  const from = free.length ? free : FACES;
+  return from[Math.floor(Math.random() * from.length)];
 }
 
 function keep() {
@@ -140,7 +150,8 @@ function buildTop() {
     $("add").value = "";
     change(Song.addSection(song, wanted), true, song.form.length);
   };
-  $("whole").onclick = () => (player.playing && !player.looping ? halt() : start(0, false));
+  $("whole").onclick = () => (player.doing === "song" ? halt() : start(0, false));
+  $("track").onclick = seek;
   for (const field of document.querySelectorAll("[data-lock]")) field.append(lockButton(field.dataset.lock, field.dataset.lock));
   for (let i = 0; i < 12; i++) $("notes").append(make("button", { onclick: () => toggleNote(i) }));
   for (const button of document.querySelectorAll("[data-icon]")) button.prepend(icon(button.dataset.icon));
@@ -162,8 +173,11 @@ function buildTop() {
     return { ...song, speed: value };
   });
   $("roll").onclick = () => {
-    change(Song.rollAll(song));
-    start(0, false);
+    const { doing } = player;
+    if (doing) player.stop();
+    notice = "";
+    change(Song.rollAll(song, pool));
+    if (doing) start(doing === "loop" ? place : 0, doing === "loop");
   };
   $("undo").onclick = undo;
   $("midi").onclick = () => download(new Blob([writeMidi(song)], { type: "audio/midi" }), "lute boye.mid");
@@ -182,8 +196,9 @@ function buildTop() {
     draw();
   };
   $("save").onclick = () => {
+    if (store.saves.length >= ROOM) return;
     store.count = (store.count ?? 0) + 1;
-    store.saves.push({ id: store.count, song });
+    store.saves.push({ id: store.count, face: newFace(store.saves), song });
     keep();
     draw();
   };
@@ -243,13 +258,17 @@ function openLink() {
   history.replaceState(null, "", location.pathname + location.search);
   try {
     const next = readCode(code);
-    if (player.playing) halt();
-    notice = "";
-    change(next, true, 0);
+    openSong(next);
   } catch {
     notice = "Broken link";
     draw();
   }
+}
+
+function openSong(next) {
+  if (player.doing) halt();
+  notice = "";
+  change(next, true, 0);
 }
 
 function download(file, name) {
@@ -285,12 +304,20 @@ function undo() {
   if (past.length) show(past.pop());
 }
 
-function start(from, looping) {
-  player.play(from, looping).then(draw);
+function start(from, looping, step) {
+  player.play(from, looping, step).then(draw);
+  draw();
+}
+
+function seek(event) {
+  const box = $("track").getBoundingClientRect();
+  const bars = song.form.length * 8;
+  const bar = Math.max(0, Math.min(bars - 1, Math.floor(((event.clientX - box.left) / box.width) * bars)));
+  start(Math.floor(bar / 8), false, (bar % 8) * barSteps(song.meter));
 }
 
 function loop(i) {
-  if (player.playing && player.looping && place === i) return halt();
+  if (player.doing === "loop" && place === i) return halt();
   aim(i);
   start(i, true);
 }
@@ -306,7 +333,7 @@ function aim(next) {
 function choose(next) {
   if (next === place) return;
   aim(next);
-  if (player.playing && player.looping) start(place, true);
+  if (player.doing === "loop") start(place, true);
 }
 
 // ─── INSTRUMENTS ───
@@ -330,6 +357,10 @@ async function switchBank(voice, name) {
   draw();
 }
 
+async function gather() {
+  pool = await Banks.everySound();
+}
+
 async function importFonts(list) {
   for (const file of list) {
     notice = "Loading";
@@ -338,6 +369,7 @@ async function importFonts(list) {
       const { name, kept } = await Banks.addBank(file);
       for (const lane of Object.values(player.lanes)) if (lane.wanted?.startsWith(`sf2/${name}/`)) lane.wanted = null;
       await switchBank("tune", name);
+      await gather();
       notice = kept ? "" : "Too big to keep";
     } catch {
       notice = "SF2 files only";
@@ -353,6 +385,7 @@ function drawFonts() {
   $("fonts").replaceChildren(...names.map((name) => {
     const remove = hint(make("button", { onclick: async () => {
       await Banks.removeBank(name);
+      gather();
       for (const lane of Object.values(player.lanes)) if (lane.wanted?.startsWith(`sf2/${name}/`)) lane.wanted = null;
       let next = song;
       for (const voice of Song.VOICES) {
@@ -407,6 +440,7 @@ function drawHead(voice, part) {
   head.mute.setAttribute("aria-pressed", muted);
   head.mute.closest(".lane").classList.toggle("muted", muted);
   if (head.style) head.style.value = part[voice];
+  head.spread.disabled = Song.spread(song, role, voice) === song;
   if (head.wet) {
     head.wet.classList.toggle("on", song.band.drums.wet);
     head.wet.setAttribute("aria-pressed", song.band.drums.wet);
@@ -687,16 +721,24 @@ function sideOf(piece, voice, ...extra) {
     head.wet = hint(make("button", { textContent: "Effects", onclick: () => change(Song.setVoice(song, "drums", { wet: !song.band.drums.wet })) }), "wet");
     last.append(head.wet);
   }
+  if (["bass", "drums"].includes(piece)) last.append(pieceLock(piece));
+  head.spread = hint(make("button", { className: "spread", onclick: () => change(Song.spread(song, role, voice)) }, picture("spread")), `spread.${voice}`);
+  head.spread.setAttribute("aria-label", `Use these ${PIECES[piece]} settings in every section`);
+  last.append(head.spread);
   view.heads[voice] = head;
-  return make("div", { className: "side" }, make("div", { className: "row" }, titleOf(piece), head.mute, head.state, level), make("div", { className: "row" }, head.bank, head.sound), last, ...extra);
+  return make("div", { className: "side" }, make("div", { className: "row" }, titleOf(piece), head.mute, head.state, level), make("div", { className: "row" }, head.bank, head.sound, lockButton(`sound.${voice}`, `${PIECES[piece]} instrument`)), last, ...extra);
+}
+
+function pieceLock(piece) {
+  const lock = lockButton(piece, piece);
+  lock.dataset.piece = piece;
+  return lock;
 }
 
 function rollAndLock(piece, roll) {
   const button = hint(make("button", { onclick: () => change(roll(song, role)) }, picture("dice")), `roll${piece}`);
-  const lock = lockButton(piece, piece);
-  lock.dataset.piece = piece;
   button.setAttribute("aria-label", `Roll ${PIECES[piece]}`);
-  return [button, lock];
+  return [button, pieceLock(piece)];
 }
 
 const laneOf = (piece, side, ...inside) => make("section", { className: `lane ${piece}` }, side, make("div", { className: "field" }, ...inside));
@@ -730,6 +772,7 @@ function buildPart() {
     const preset = presetsFor(song.notes)[view.preset.value];
     if (preset) change(Song.setChords(song, role, preset.chords));
   } });
+  view.preset.className = "preset";
   hint(view.preset, "presets").setAttribute("aria-label", "Chord presets");
   view.chords = make("div", { className: "chords" });
   view.edits = make("span", { className: "edits" });
@@ -740,6 +783,7 @@ function buildPart() {
     const shape = SHAPES[view.shape.value];
     if (shape) change(Song.setShape(song, role, shape));
   } }, new Option("Presets", ""), ...SHAPES.map((shape, i) => new Option(shape.name, i)));
+  view.shape.className = "shape";
   hint(view.shape, "shapes").setAttribute("aria-label", "Melody presets");
   view.density = picker("density", "Notes", [["sparse", "Sparse"], ["medium", "Medium"], ["busy", "Busy"]], "density", (value) => change(Song.setDensity(song, role, value)));
   view.way = picker("way", "Direction", WAYS, "way", (way) => change(Song.setArp(song, role, { way })));
@@ -817,11 +861,12 @@ addEventListener("pointerdown", (event) => {
 // ─── DRAWING ───
 
 function drawTop() {
-  const whole = player.playing && !player.looping;
+  const whole = player.doing === "song";
   $("whole").replaceChildren(picture(whole ? "stop" : "play"));
   $("whole").setAttribute("aria-label", whole ? "Stop" : "Play song");
   $("whole").classList.toggle("on", whole);
   $("notice").textContent = notice;
+  $("save").disabled = store.saves.length >= ROOM;
   drawFonts();
   $("tips").classList.toggle("on", store.tips);
   $("tips").setAttribute("aria-pressed", store.tips);
@@ -847,7 +892,7 @@ function drawTop() {
     button.classList.toggle("on", shut);
     button.setAttribute("aria-pressed", shut);
   }
-  $("saved").hidden = !store.saves.length;
+  for (const id of ["saved", "saves"]) $(id).hidden = !store.saves.length;
   $("saves").replaceChildren(
     ...store.saves.map((saved) => {
       const remove = make("button", { onclick: () => {
@@ -856,8 +901,8 @@ function drawTop() {
         draw();
       } }, icon("cross"));
       hint(remove, "remove");
-      remove.setAttribute("aria-label", `Delete ${saved.id}`);
-      return make("span", {}, hint(make("button", { textContent: saved.id, onclick: () => change(saved.song) }), "saved"), remove);
+      remove.setAttribute("aria-label", `Delete ${saved.face}`);
+      return make("span", {}, hint(make("button", { ariaLabel: `Open ${saved.face}`, onclick: () => openSong(saved.song) }, image(`faces/${saved.face}`)), "saved"), remove);
     }),
   );
 }
@@ -870,7 +915,7 @@ function drawPart() {
     view.title.dataset.role = role;
     view.title.replaceChildren(image(SECTIONS[role]), TITLES[role]);
   }
-  const looping = player.playing && player.looping;
+  const looping = player.doing === "loop";
   view.play.replaceChildren(picture(looping ? "stop" : "loop"));
   view.play.setAttribute("aria-label", looping ? "Stop" : "Loop section");
   view.play.classList.toggle("on", looping);
@@ -890,8 +935,9 @@ function drawPart() {
   view.edits.replaceChildren(edit("-", "Remove chord", "less", chords.length > 1, () => chords.slice(0, -1)), edit("+", "Add chord", "more", chords.length < 8, () => [...chords, 0]));
   const presets = presetsFor(song.notes);
   view.preset.replaceChildren(new Option("Presets", ""), ...presets.map((preset, i) => new Option(`${preset.chords.map((degree) => Song.chordFor(song, degree).numeral).join(" ")}   ${preset.moods.join(" ")}`, i)));
-  view.preset.value = "";
-  view.shape.value = "";
+  const [preset, shape] = [presets.findIndex((one) => one.chords.join() === chords.join()), SHAPES.findIndex((one) => one.name === part.shape)];
+  view.preset.value = preset < 0 ? "" : preset;
+  view.shape.value = shape < 0 ? "" : shape;
   const arp = part.mode === "arp";
   for (const key of ["mode", "density", "way", "pace", "octaves"]) view[key].select.value = part[key];
   for (const box of [view.shape, view.density.box]) box.hidden = arp;
@@ -954,7 +1000,7 @@ function drawBlocks() {
     const name = song.form[i];
     block.classList.toggle("chosen", i === place);
     block.firstChild.setAttribute("aria-pressed", i === place);
-    const looping = player.playing && player.looping && i === place;
+    const looping = player.doing === "loop" && i === place;
     block.children[1].replaceChildren(picture(looping ? "stop" : "loop"));
     block.children[1].setAttribute("aria-label", looping ? "Stop" : `Loop ${TITLES[name]}`);
     block.children[2].hidden = song.form.length < 2;
@@ -1003,11 +1049,23 @@ function dance(time, mark) {
   band.frame(time, { made: made[on], lit, colour, exact: mark.exact, beat: mark.exact / stepsPerBeat(song.meter), seconds: mark.seconds, energy: ENERGY[on] });
 }
 
+const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+function drawTrack(mark) {
+  const count = song.form.length;
+  const done = mark ? (mark.place + Math.min(1, mark.exact / made[mark.role].total)) / count : 0;
+  const whole = count * 8 * barSteps(song.meter) * Song.stepSeconds(song);
+  const text = `${clock(done * whole)} / ${clock(whole)}`;
+  $("track").style.setProperty("--done", `${done * 100}%`);
+  if ($("clock").textContent !== text) $("clock").textContent = text;
+}
+
 function follow(time) {
   requestAnimationFrame(follow);
   const heardNow = player.now();
   const mark = heardNow && song.parts[heardNow.role] ? heardNow : null;
   dance(time, mark);
+  drawTrack(mark);
   if (!mark && !shown) return;
   if (shown?.chip) shown.chip.classList.remove("now");
   blocks().forEach((block, i) => {
@@ -1074,7 +1132,7 @@ addEventListener("keydown", (event) => {
   if (event.target.matches("input[type=search]") || $("scales").open || $("sharing").open) return;
   if (event.code === "Space") {
     event.preventDefault();
-    if (!event.repeat) (player.playing ? halt() : loop(place));
+    if (!event.repeat) (player.doing ? halt() : loop(place));
   }
   if (event.key.toLowerCase() === "z" && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
@@ -1094,6 +1152,7 @@ addEventListener("hashchange", openLink);
 keep();
 draw();
 Banks.ready.then(() => {
+  gather();
   draw();
 });
 document.fonts.ready.then(draw);

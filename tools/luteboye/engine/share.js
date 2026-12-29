@@ -3,7 +3,8 @@ import { writeArp } from "./arp.js";
 import { TABLES } from "./share_tables.js";
 import { scaleById } from "./theory.js";
 
-const VERSION = "1";
+const VERSION = "2";
+const KNOWN = ["1", "2"];
 const LETTERS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const MOST = 400000;
 const FRESH = 8;
@@ -22,6 +23,8 @@ const PACES = [4, 2, 1];
 const CHORD_STYLES = ["ring", "strum", "pick"];
 const BASS_STYLES = ["follow", "drone"];
 const BEATS = ["Rock", "Pop", "Ballad", "Half time", "Punk", "Hip hop", "Boom bap", "Trip hop", "Break", "Jungle", "Reggae", "Bossa", "Jazz", "Waltz", "March", "Toms", "Folk", "Shaker", "Heartbeat"];
+const SHAPES = ["Steps up", "Steps down", "Arch", "Valley", "Waves", "Echo", "Rocking", "Leaps", "Climbing pairs", "Falling pairs", "Low note", "Late", "Long notes"];
+const SMALL = 1024;
 const DRUMS = ["b", "c", "o", "h", "t", "l", "r", "s", "k"];
 const FORCES = [0.95, 0.72, 0.38, 0.8];
 const ORDER = ["filter", "drive", "chorus", "phaser", "delay", "reverb"];
@@ -39,7 +42,8 @@ const BARS = 8;
 // ─── CODER ───
 
 class Coder {
-  constructor(state) {
+  constructor(state, version = VERSION) {
+    this.first = version === "1";
     this.reading = state !== undefined;
     this.state = state ?? 1n;
     this.steps = [];
@@ -115,8 +119,8 @@ class Coder {
 
 // ─── SONG ───
 
-const listed = (coder, name, list, value, usual) => {
-  if (!coder.flag(`${name}?`, value !== usual)) return usual;
+const listed = (coder, name, list, value, usual, odds) => {
+  if (!coder.flag(`${name}?`, value !== usual, ...(coder.first || !odds ? [] : odds))) return usual;
   return list[coder.flat(list.length, list.indexOf(value))];
 };
 
@@ -162,9 +166,9 @@ function walkSound(coder, sound, voice, before) {
   let kind = -1;
   if (sound) kind = !drums && sound === before ? 3 : kinds[0].indexOf(family);
   if (sound && kind < 0) kind = kinds[0].length;
-  const found = kinds[0][coder.pick(drums ? "kit" : `sound${before === undefined}`, kinds[1].length, kind, before === undefined && !drums ? [160, 32, 32, 0, 128, 16] : kinds[1])];
+  const found = kinds[0][coder.pick(drums ? "kit" : `sound${before === undefined}`, kinds[1].length, kind, before === undefined && !drums ? [160, 32, 32, 0, 128, 16] : coder.first || drums ? kinds[1] : [8, 8, 8, 8, 160, 16])];
   if (found === "same") return before;
-  if (found === "kit") return `kit/${KITS[coder.pick("kits", KITS.length, KITS.indexOf(Number(number)), [128, 16, 16, 16, 16, 16, 16, 16])]}`;
+  if (found === "kit") return `kit/${KITS[coder.pick("kits", KITS.length, KITS.indexOf(Number(number)), [coder.first ? 128 : 32, 16, 16, 16, 16, 16, 16, 16])]}`;
   if (found === "gm") return `gm/${coder.flat(128, Number(number))}`;
   if (found) return found;
   const text = walkText(coder, sound);
@@ -180,7 +184,7 @@ function walkBand(coder, band) {
     const sound = walkSound(coder, own?.sound, voice, before);
     const level = Math.round((own?.level ?? 1) * 100);
     made[voice] = { sound, level: coder.flag("level", level !== 100, 3, 1) ? coder.flat(151, level) / 100 : 1 };
-    if (coder.flag(`used${voice}`, own?.used, ...(voice === "tune" ? [1, 31] : [1, 1]))) made[voice].used = true;
+    if (coder.flag(`used${voice}`, own?.used, ...(voice === "tune" || !coder.first ? [1, 31] : [1, 1]))) made[voice].used = true;
     if (voice === "drums") made[voice].wet = coder.flag("wet", own?.wet, 5, 1);
     else before = sound;
   }
@@ -359,22 +363,25 @@ function walkPart(coder, part, song, before) {
   made.chords = twin("chords") ?? walkChords(coder, part?.chords);
   const settings = { size, beat, chords: made.chords, scaleSize, density: made.density };
   made.tune = twin("tune") ?? walkLine(coder, part?.tune, { ...settings, first: scaleSize });
-  made.mode = coder.flag("mode", part?.mode === "arp", 7, 1) ? "arp" : "tune";
-  const plain = !coder.flag("arp", part && (part.way !== "up" || part.pace !== 2 || part.octaves !== 1 || part.touched), made.mode === "arp" ? 1 : 15, 1);
+  if (!coder.first) made.shape = coder.flag("shape", part?.shape, 3, 1) ? SHAPES[coder.flat(SHAPES.length, SHAPES.indexOf(part?.shape))] : "";
+  made.mode = coder.flag("mode", part?.mode === "arp", coder.first ? 7 : 3, 1) ? "arp" : "tune";
+  const plain = !coder.flag("arp", part && (part.way !== "up" || part.pace !== 2 || part.octaves !== 1 || part.touched), made.mode === "arp" ? 1 : 15, made.mode === "arp" && !coder.first ? 15 : 1);
   made.way = plain ? "up" : WAYS[coder.flat(WAYS.length, WAYS.indexOf(part?.way))];
   made.pace = plain ? 2 : PACES[coder.flat(PACES.length, PACES.indexOf(part?.pace))];
   made.octaves = plain ? 1 : coder.flat(4, part?.octaves - 1) + 1;
   made.touched = !plain && coder.flag("touched", part?.touched, 3, 1);
-  made.seed = made.way === "random" && !made.touched ? coder.flat(65536, part && Math.floor(part.seed / 65536)) * 65536 + coder.flat(65536, part?.seed % 65536) : 1;
+  const small = !coder.first && made.way === "random" && !made.touched && coder.flag("small", part?.seed < SMALL, 1, 3);
+  if (small) made.seed = coder.flat(SMALL, part?.seed);
+  else made.seed = made.way === "random" && !made.touched ? coder.flat(65536, part && Math.floor(part.seed / 65536)) * 65536 + coder.flat(65536, part?.seed % 65536) : 1;
   made.arp = made.touched ? walkLine(coder, part?.arp, { ...settings, first: 0 }) : writeArp(made, scaleSize, size);
   for (const key of ["shift", "chordShift", "bassShift"]) made[key] = listed(coder, "shift", [-2, -1, 0, 1, 2], part?.[key], past?.[key] ?? 0);
-  made.chord = listed(coder, "chordstyle", CHORD_STYLES, part?.chord, past?.chord ?? "ring");
-  made.bass = listed(coder, "bassstyle", BASS_STYLES, part?.bass, past?.bass ?? "follow");
-  made.drums = listed(coder, "beat", BEATS, part?.drums, past?.drums ?? "Rock");
+  made.chord = listed(coder, "chordstyle", CHORD_STYLES, part?.chord, past?.chord ?? "ring", [1, 1]);
+  made.bass = listed(coder, "bassstyle", BASS_STYLES, part?.bass, past?.bass ?? "follow", [2, 1]);
+  made.drums = listed(coder, "beat", BEATS, part?.drums, past?.drums ?? "Rock", [1, 7]);
   made.hits = coder.flag("hits", part?.hits, 7, 1) ? (twin("hits") ?? walkHits(coder, part?.hits, settings)) : null;
   for (const voice of VOICES) {
-    const usual = past ? past[`${voice}Muted`] : voice !== "tune";
-    made[`${voice}Muted`] = coder.flag(past ? "mute" : `mute${voice}`, part && part[`${voice}Muted`] !== usual, ...(past || voice === "tune" ? [7, 1] : [1, 1])) ? !usual : usual;
+    const usual = past ? past[`${voice}Muted`] : coder.first && voice !== "tune";
+    made[`${voice}Muted`] = coder.flag(past ? "mute" : `mute${voice}`, part && part[`${voice}Muted`] !== usual, ...(past || voice === "tune" || !coder.first ? [7, 1] : [1, 1])) ? !usual : usual;
   }
   return made;
 }
@@ -396,8 +403,13 @@ function walkSong(coder, song) {
     done.push(made.parts[role]);
   }
   made.locks = {};
-  if (coder.flag("locks", song && Object.values(song.locks).some(Boolean), 7, 1)) {
-    for (const key of ["key", "scale", "time", "speed", ...roles.flatMap((role) => [`${role}.chords`, `${role}.tune`])]) if (coder.flag("lock", song?.locks[key], 1, 1)) made.locks[key] = true;
+  if (coder.flag("locks", song && Object.values(song.locks).some(Boolean), coder.first ? 7 : 1, 1)) {
+    const pieces = coder.first ? ["chords", "tune"] : ["chords", "tune", "bass", "drums"];
+    const sounds = coder.first ? [] : VOICES.map((voice) => `sound.${voice}`);
+    for (const key of ["key", "scale", "time", "speed", ...sounds, ...roles.flatMap((role) => pieces.map((piece) => `${role}.${piece}`))]) {
+      const started = !coder.first && ["scale", "time"].includes(key);
+      if (coder.flag(started ? `lock${key}` : "lock", song?.locks[key], coder.first || started ? 1 : 7, started ? 3 : 1)) made.locks[key] = true;
+    }
   }
   return made;
 }
@@ -420,11 +432,12 @@ export function writeCode(song) {
 }
 
 export function readCode(code) {
+  const version = code[0];
   const body = code.slice(1, -2);
-  if (!/^[0-9A-Za-z]{4,}$/.test(code) || code[0] !== VERSION || check(VERSION + body) !== code.slice(-2)) throw new Error("Bad code");
+  if (!/^[0-9A-Za-z]{4,}$/.test(code) || !KNOWN.includes(version) || check(version + body) !== code.slice(-2)) throw new Error("Bad code");
   let state = 0n;
   for (const letter of body) state = state * 62n + BigInt(LETTERS.indexOf(letter));
-  const coder = new Coder(state);
+  const coder = new Coder(state, version);
   const song = walkSong(coder);
   if (coder.state !== 1n) throw new Error("Bad code");
   return song;

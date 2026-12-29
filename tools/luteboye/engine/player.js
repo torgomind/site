@@ -1,5 +1,5 @@
 // player.js
-import { samplerFor } from "./banks.js";
+import { nearestTo, samplerFor } from "./banks.js";
 import { Effects } from "./effects.js";
 import { renderNote, SOUNDS } from "./pluck.js";
 import { compilePart, mutedAll, mutedIn, rolesOf, stepSeconds, VOICES } from "./song.js";
@@ -11,6 +11,7 @@ export class Player {
   constructor() {
     this.context = null;
     this.playing = false;
+    this.pending = null;
     this.looping = true;
     this.place = 0;
     this.lanes = Object.fromEntries(VOICES.map((name) => [name, { voice: name === "drums" ? null : "harpsichord", sampler: null, ready: Promise.resolve() }]));
@@ -78,10 +79,11 @@ export class Player {
     let sampler = null;
     let voice = sound;
     if (lane.loading) {
-      try {
-        sampler = await samplerFor(sound);
-      } catch {
+      sampler = await samplerFor(sound).catch(() => null);
+      if (!sampler) {
         voice = name === "drums" ? null : "harpsichord";
+        const other = nearestTo(sound);
+        if (other !== sound) sampler = await samplerFor(other).catch(() => null);
       }
     }
     if (lane.wanted !== sound) return lane.ready;
@@ -224,15 +226,23 @@ export class Player {
     return this.song.form[this.place];
   }
 
-  async play(place, looping) {
+  get doing() {
+    if (this.pending) return this.pending;
+    if (!this.playing) return null;
+    return this.looping ? "loop" : "song";
+  }
+
+  async play(place, looping, step = 0) {
     this.open();
     const turn = (this.turn = (this.turn ?? 0) + 1);
+    this.pending = looping ? "loop" : "song";
     await Promise.all([this.context.resume(), this.ready]);
     if (turn !== this.turn) return;
+    this.pending = null;
     this.looping = looping;
     this.hush();
     this.place = place;
-    this.step = 0;
+    this.step = step;
     this.warm();
     this.when = this.context.currentTime + 0.12;
     this.marks = [];
@@ -244,6 +254,7 @@ export class Player {
 
   stop() {
     this.turn = (this.turn ?? 0) + 1;
+    this.pending = null;
     this.playing = false;
     clearInterval(this.timer);
     this.marks = [];
