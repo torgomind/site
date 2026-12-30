@@ -22,7 +22,7 @@ import { TIPS } from "./tips.js";
 const $ = (id) => document.getElementById(id);
 const { TITLES } = Song;
 const PIECES = { chords: "Chords", tune: "Melody", bass: "Bass", drums: "Drums" };
-const PICTURES = { chords: "harp", tune: "lute", bass: "keyboard0a", drums: "drums0a", effects: "mixer0c", dice: "b5_dice0e", undo: "arrow2c", save: "disk3_8b", midi: "own_midi", mp3: "own_mp3", share: "envelope04a", copy: "b2_copy0b", copied: "b2_tick", tips: "question_mark1c", import: "install0d", spread: "arrows0g", open: "lock_open", shut: "lock_shut", heard: "speaker3a", muted: "speaker3f", play: "own_play", loop: "own_loop", stop: "own_stop", octave: "own_octave", way: "own_way", type: "b5_notes", density: "doc12_music", pace: "gauge0a" };
+const PICTURES = { chords: "harp", tune: "lute", bass: "keyboard0a", drums: "drums0a", effects: "mixer0c", dice: "dice_roll", die: "own_dice", alien: "alien_roll", probe: "own_alien", undo: "arrow2c", save: "disk3_8b", midi: "own_midi", mp3: "own_mp3", share: "envelope04a", copy: "b2_copy0b", copied: "b2_tick", tips: "question_mark1c", import: "install0d", spread: "arrows0g", open: "lock_open", shut: "lock_shut", heard: "speaker3a", muted: "speaker3f", play: "own_play", loop: "own_loop", stop: "own_stop", octave: "own_octave", way: "own_way", type: "b5_notes", density: "doc12_music", pace: "gauge0a" };
 const SECTIONS = { intro: "sunset1b", verse: "quill0b", prechorus: "fireworks1b", chorus: "fireworks0a", bridge: "bridge0d", final: "trophy0c", outro: "sunset1a" };
 const PEDALS = { filter: "funnel0b", drive: "flame0b", chorus: "bells", phaser: "swirl0d", delay: "stopwatch2a", reverb: "cave" };
 const KIT = { b: "tambourine", c: "cymbol0b", o: "hat_open", h: "hat_shut", t: "drum0f", l: "drum0d", r: "drum0b", s: "drum0a", k: "drum0c" };
@@ -152,7 +152,7 @@ function buildTop() {
   };
   $("whole").onclick = () => (player.doing === "song" ? halt() : start(0, false));
   $("track").onclick = seek;
-  for (const field of document.querySelectorAll("[data-lock]")) field.append(lockButton(field.dataset.lock, field.dataset.lock));
+  for (const field of document.querySelectorAll("[data-lock]")) field.append(lockButton(field.dataset.lock, field.dataset.lock === "form" ? "arrangement" : field.dataset.lock));
   for (let i = 0; i < 12; i++) $("notes").append(make("button", { onclick: () => toggleNote(i) }));
   for (const button of document.querySelectorAll("[data-icon]")) button.prepend(icon(button.dataset.icon));
   for (const button of document.querySelectorAll("[data-picture]")) button.prepend(...button.dataset.picture.split(" ").map(picture));
@@ -172,13 +172,8 @@ function buildTop() {
     $("tempo").textContent = value;
     return { ...song, speed: value };
   });
-  $("roll").onclick = () => {
-    const { doing } = player;
-    if (doing) player.stop();
-    notice = "";
-    change(Song.rollAll(song, pool));
-    if (doing) start(doing === "loop" ? place : 0, doing === "loop");
-  };
+  $("roll").onclick = () => rollSong(false);
+  $("alien").onclick = () => rollSong(true);
   $("undo").onclick = undo;
   $("midi").onclick = () => download(new Blob([writeMidi(song)], { type: "audio/midi" }), "lute boye.mid");
   $("mp3").onclick = async () => {
@@ -263,6 +258,16 @@ function openLink() {
     notice = "Broken link";
     draw();
   }
+}
+
+function rollSong(alien) {
+  const { doing } = player;
+  if (doing) player.stop();
+  notice = "";
+  const next = Song.rollAll(song, pool, alien);
+  const spot = next.form[place] === role ? place : Math.max(0, next.form.indexOf(role));
+  change(next, true, spot);
+  start(doing === "loop" ? place : 0, doing === "loop");
 }
 
 function openSong(next) {
@@ -517,7 +522,7 @@ function buildEffects() {
   }
   view.rack = rack;
   const title = hint(make("h3", {}, picture("effects"), "Effects"), "effects");
-  return make("section", { className: "lane effects" }, make("div", { className: "side" }, title), rack);
+  return make("section", { className: "lane effects" }, make("div", { className: "side" }, make("div", { className: "row" }, title, lockButton("effects", "effects"))), rack);
 }
 
 function drawEffects() {
@@ -736,7 +741,7 @@ function pieceLock(piece) {
 }
 
 function rollAndLock(piece, roll) {
-  const button = hint(make("button", { onclick: () => change(roll(song, role)) }, picture("dice")), `roll${piece}`);
+  const button = hint(make("button", { className: "die", onclick: () => change(roll(song, role)) }, picture("die")), `roll${piece}`);
   button.setAttribute("aria-label", `Roll ${PIECES[piece]}`);
   return [button, pieceLock(piece)];
 }
@@ -765,7 +770,7 @@ function buildPart() {
   view.heads = {};
   view.title = make("h2");
   view.play = hint(make("button", { className: "play", onclick: () => loop(place) }), "play");
-  const roll = hint(make("button", { onclick: () => change(Song.rollPart(song, role)) }, picture("dice")), "part");
+  const roll = hint(make("button", { className: "die", onclick: () => change(Song.rollPart(song, role)) }, picture("die")), "part");
   roll.setAttribute("aria-label", "Roll section");
 
   view.preset = make("select", { onchange: () => {
@@ -866,6 +871,14 @@ function drawTop() {
   $("whole").setAttribute("aria-label", whole ? "Stop" : "Play song");
   $("whole").classList.toggle("on", whole);
   $("notice").textContent = notice;
+  document.body.classList.toggle("wild", Boolean(song.wild));
+  document.body.style.setProperty("--sick", `${(song.wild ?? 0) * 137}deg`);
+  band.infect(song.wild ?? 0);
+  for (const button of document.querySelectorAll(".die")) {
+    const face = song.wild ? "probe" : "die";
+    if (button.dataset.face !== face) button.replaceChildren(picture(face));
+    button.dataset.face = face;
+  }
   $("save").disabled = store.saves.length >= ROOM;
   drawFonts();
   $("tips").classList.toggle("on", store.tips);

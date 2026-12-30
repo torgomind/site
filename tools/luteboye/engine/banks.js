@@ -123,7 +123,7 @@ export async function everySound() {
   for (const name of bankNames()) {
     for (const kind of ["voices", "drums"]) {
       const groups = await soundsIn(name, kind === "drums").catch(() => new Map());
-      for (const [title, sounds] of groups) if (title !== "Sound effects") pool[kind].push(...sounds.map(([id]) => id));
+      for (const sounds of groups.values()) pool[kind].push(...sounds.map(([id]) => id));
     }
   }
   return pool;

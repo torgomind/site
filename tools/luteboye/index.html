@@ -21,6 +21,7 @@
 <header>
   <h1>Lute Boye</h1>
   <button id="roll" class="big" data-picture="dice" data-tip="roll" aria-label="Roll"></button>
+  <button id="alien" class="big" data-picture="alien" data-tip="alien" aria-label="Alien roll"></button>
   <button id="undo" data-picture="undo" data-tip="undo" aria-label="Undo"></button>
   <i class="split"></i>
   <button id="midi" data-picture="midi" data-tip="midi" aria-label="MIDI"></button>
@@ -43,7 +44,7 @@
   <div class="field" data-lock="speed"><img src="icons/gauge0a.gif" alt=""><input id="speed" data-tip="speed" type="range" min="50" max="200" step="1" aria-label="Speed"><output id="tempo"></output></div>
 </section>
   <section id="song">
-    <div class="bar">
+    <div class="bar" data-lock="form">
       <h2 data-tip="song"><img src="icons/jukebox.gif" alt="">Arrangement</h2>
       <select id="add" data-tip="add" aria-label="Add section"><option value="">Add</option></select>
     </div>

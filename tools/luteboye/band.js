@@ -1,4 +1,6 @@
 // band.js
+import { makeRandom } from "./engine/random.js";
+
 const CELL = 96;
 const TALL = 128;
 const LEFT = 4;
@@ -22,6 +24,7 @@ const PLAYERS = {
   tune: { art: "lute", x: 64, y: 54, lean: 1, sway: 4, dip: 4, phase: 0, glyphs: GLYPHS, light: 61, shade: "#07050b" },
 };
 const FLOOR = 122;
+const WALLS = ["#1f1932", "#2c2136", "#1a1322"];
 const LEFT_DRUMS = "kl";
 const STRONG = "kslr";
 
@@ -120,6 +123,34 @@ function bongoHand(now) {
   return Math.round((1 - height) * 3);
 }
 
+// ─── SICKNESS ───
+
+function tinted(picture, turn) {
+  const page = document.createElement("canvas");
+  page.width = picture.naturalWidth;
+  page.height = picture.naturalHeight;
+  const pen = page.getContext("2d");
+  pen.drawImage(picture, 0, 0);
+  const image = pen.getImageData(0, 0, page.width, page.height);
+  const { data } = image;
+  for (let i = 0; i < data.length; i += 4) {
+    if (!data[i + 3]) continue;
+    const [r, g, b] = [data[i] / 255, data[i + 1] / 255, data[i + 2] / 255];
+    const top = Math.max(r, g, b);
+    const range = top - Math.min(r, g, b);
+    const light = top - range / 2;
+    const own = !range ? 0 : top === r ? ((g - b) / range + 6) % 6 : top === g ? (b - r) / range + 2 : (r - g) / range + 4;
+    const rich = Math.min(1, 0.45 + (range ? range / (1 - Math.abs(2 * light - 1)) : 0));
+    const reach = rich * Math.min(light, 1 - light);
+    [0, 8, 4].forEach((from, n) => {
+      const k = (from + own * 2 + turn / 30) % 12;
+      data[i + n] = Math.round(255 * (light - reach * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+    });
+  }
+  pen.putImageData(image, 0, 0);
+  return page;
+}
+
 // ─── STAGE ───
 
 export class Band {
@@ -132,11 +163,14 @@ export class Band {
     this.hop = 0;
     this.flip = false;
     this.colour = "#f2c14e";
+    this.seed = 0;
+    this.walls = WALLS;
     this.players = Object.entries(PLAYERS).map(([voice, set]) => {
       const picture = new Image();
-      const player = { voice, ...set, picture, shift: 0, bright: 0, page: this.sheet(), dark: null };
+      const player = { voice, ...set, plain: picture, picture, glow: null, shift: 0, bright: 0, page: this.sheet(), dark: null };
       picture.onload = () => {
         player.dark = this.silhouette(player);
+        this.paint();
       };
       picture.src = `art/band_${set.art}.png`;
       return player;
@@ -159,6 +193,24 @@ export class Band {
     pen.fillStyle = player.shade;
     pen.fillRect(0, 0, dark.width, dark.height);
     return dark;
+  }
+
+  infect(seed) {
+    if (seed === this.seed) return;
+    this.seed = seed;
+    this.paint();
+  }
+
+  paint() {
+    const rand = makeRandom(this.seed * 7919);
+    const hue = () => Math.floor(rand.next() * 360);
+    const back = hue();
+    this.walls = this.seed ? [`hsl(${back} 60% 17%)`, `hsl(${(back + 60 + hue() / 2) % 360} 50% 21%)`, `hsl(${back} 60% 10%)`] : WALLS;
+    for (const player of this.players ?? []) {
+      const [turn, glow] = [hue(), hue()];
+      player.glow = this.seed ? `hsl(${glow} 90% 55%)` : null;
+      if (player.dark) player.picture = this.seed ? tinted(player.plain, turn) : player.plain;
+    }
   }
 
   turn() {
@@ -239,7 +291,7 @@ export class Band {
       const pose = keysPose(now?.bass, now?.bass ? now.bass.last.length * now.seconds : 0);
       whole(2);
       if (pose.key !== null) {
-        pen.fillStyle = this.colour;
+        pen.fillStyle = player.glow ?? this.colour;
         pen.fillRect(8 + Math.round(pose.key) - LEFT - 1, 12 + 63, 3, 5);
       }
       this.arm(pen, picture, 3 + pose.left, held, 56, 1);
@@ -312,18 +364,18 @@ export class Band {
   }
 
   floor(pen, canvas) {
-    pen.fillStyle = "#1f1932";
+    pen.fillStyle = this.walls[0];
     pen.fillRect(0, 0, canvas.width, FLOOR);
-    pen.fillStyle = "#2c2136";
+    pen.fillStyle = this.walls[1];
     pen.fillRect(0, FLOOR, canvas.width, canvas.height - FLOOR);
-    pen.fillStyle = "#1a1322";
+    pen.fillStyle = this.walls[2];
     for (let y = FLOOR, gap = 4; y < canvas.height; y += gap, gap += 2) pen.fillRect(0, y, canvas.width, 1);
   }
 
   beam(pen, player) {
     const middle = player.x + player.light;
     const edge = player.y + TALL - 8;
-    pen.fillStyle = this.colour;
+    pen.fillStyle = player.glow ?? this.colour;
     pen.globalAlpha = 0.09 * player.bright;
     for (let y = 0; y < edge; y += 2) {
       const half = Math.round(9 + (y / edge) * 25);
@@ -354,7 +406,7 @@ export class Band {
     const score = scoreOf(made);
     for (const voice of ["chord", "tune", "bass", "drums"]) {
       if (!lit[voice]) continue;
-      for (const note of score[voice]) if (note.at === step) this.sing(voice, colour, note.height);
+      for (const note of score[voice]) if (note.at === step) this.sing(voice, this.players.find((player) => player.voice === voice).glow ?? colour, note.height);
     }
   }
 }

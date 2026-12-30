@@ -1,10 +1,11 @@
 // song.js
 import { OCTAVES, PACES, WAYS, writeArp } from "./arp.js";
 import { SCALES } from "./data.js";
-import { BEATS, beatHits, keyOf } from "./drums.js";
+import { BEATS, beatHits, keyOf, PIECES } from "./drums.js";
 import { newEffects } from "./effects.js";
 import { makeRandom, newSeed } from "./random.js";
-import { barSteps, defaultGroups, groupStarts, notesOf, rollRhythm, stepsPerBeat } from "./rhythm.js";
+import { barSteps, defaultGroups, groupingsOf, groupStarts, notesOf, rollRhythm, stepsPerBeat } from "./rhythm.js";
+import { beatFor, FORMS, METER_ODDS, PLAYERS, rollFeel, SCALE_ODDS, suits } from "./taste.js";
 import { chordOf, pitchOf, rollProgression, scaleById } from "./theory.js";
 import { SHAPES } from "./shapes.js";
 import { baseOf, eventsOf, moveNotes, refit, writeShape, writeTune } from "./tune.js";
@@ -15,8 +16,6 @@ const FORM = ["verse", "chorus", "verse", "chorus", "bridge", "chorus"];
 const LONGEST = 24;
 
 const DENSITY = { intro: [["sparse", 5], ["medium", 3]], outro: [["sparse", 5], ["medium", 2]], prechorus: [["sparse", 1], ["medium", 5], ["busy", 3]], final: [["medium", 5], ["busy", 4]], verse: [["sparse", 2], ["medium", 5], ["busy", 2]], chorus: [["sparse", 2], ["medium", 5], ["busy", 3]], bridge: [["sparse", 5], ["medium", 3], ["busy", 1]] };
-const LIKED = ["natural-minor", "dorian", "harmonic-minor", "major", "lydian", "mixolydian", "phrygian", "melodic-minor", "hungarian-minor", "minor-pentatonic", "major-pentatonic", "hirajoshi", "spanish", "romanian-minor", "hex-aeolian", "hex-dorian"];
-const METERS = [[4, 4, 6], [3, 4, 5], [5, 4, 4], [7, 4, 2], [6, 4, 2], [7, 8, 3], [6, 8, 3], [5, 8, 1], [9, 8, 1]];
 
 const ARP = { way: "up", pace: 2, octaves: 1, seed: 1, touched: false };
 
@@ -47,7 +46,7 @@ export function newSong() {
     speed: 104,
     band: { tune: { sound: "gm/73", level: 1, used: true }, chord: { sound: "guitar", level: 1, used: true }, bass: { sound: "gm/32", level: 1, used: true }, drums: { sound: "kit/0", level: 1, used: true, wet: false } },
     fx: newEffects(),
-    locks: { scale: true, time: true },
+    locks: {},
     form: FORM,
     parts: Object.fromEntries([...new Set(FORM)].map((role) => [role, { ...blank(role), ...STARTING[role], chordMuted: false, bassMuted: false, drumsMuted: false }])),
   };
@@ -74,41 +73,178 @@ function rollNotes(song, role) {
   return withPart(song, role, { tune: writeTune(song, part.chords, rhythm, role, newSeed()), shape: "" });
 }
 
-export const rollChords = (song, role) => withPart(rollProgress(song, role), role, { chord: makeRandom(newSeed()).pick(["ring", "strum", "pick"]) });
-
-export function rollTune(song, role) {
+export function rollChords(song, role, alien = song.wild) {
   const rand = makeRandom(newSeed());
+  const next = alien ? setChords(song, role, Array.from({ length: 1 + Math.floor(rand.next() * 8) }, () => Math.floor(rand.next() * 7))) : rollProgress(song, role);
+  return withPart(next, role, { chord: rand.pick(["ring", "strum", "pick"]) });
+}
+
+export function rollTune(song, role, alien = song.wild) {
+  const rand = makeRandom(newSeed());
+  if (alien) return rollAlienTune(song, role, rand);
   const density = rand.weighted(DENSITY[role]);
   const next = rand.chance(0.3) ? setShape(withPart(song, role, { density }), role, rand.pick(SHAPES)) : setDensity(song, role, density);
-  if (!rand.chance(0.3)) return setArp(setMode(next, role, "tune"), role, ARP);
-  return setArp(setMode(next, role, "arp"), role, { way: rand.pick(WAYS)[0], pace: rand.pick(PACES)[0], octaves: rand.pick(OCTAVES)[0], seed: Math.floor(rand.next() * SMALL) });
+  if (!rand.chance(0.25)) return setArp(setMode(next, role, "tune"), role, ARP);
+  const pace = rand.weighted([[4, 2], [2, 5], [1, song.speed <= 100 ? 2 : 0]]);
+  return setArp(setMode(next, role, "arp"), role, { way: rand.pick(WAYS)[0], pace, octaves: rand.weighted([[1, 3], [2, 4]]), seed: Math.floor(rand.next() * SMALL) });
 }
 
-const rollBass = (song, role) => withPart(song, role, { bass: makeRandom(newSeed()).weighted([["follow", 3], ["drone", 1]]) });
-const rollDrums = (song, role) => withPart(song, role, { drums: makeRandom(newSeed()).pick(Object.keys(BEATS)), hits: null });
+function rollAlienTune(song, role, rand) {
+  const whole = withPart(song, role, { density: rand.pick(["sparse", "medium", "busy"]) });
+  const next = rand.chance(0.25) ? setShape(whole, role, rand.pick(SHAPES)) : withPart(whole, role, { tune: scatter(song, rand), shape: "" });
+  const arp = { way: rand.pick(WAYS)[0], pace: rand.pick(PACES)[0], octaves: rand.pick(OCTAVES)[0], seed: Math.floor(rand.next() * SMALL) };
+  return rand.chance(0.4) ? setArp(setMode(next, role, "arp"), role, arp) : setArp(setMode(next, role, "tune"), role, ARP);
+}
 
-export function rollPart(song, role, fresh = false) {
+function scatter(song, rand) {
+  const total = barSteps(song.meter) * 4;
+  const wide = song.notes.length;
+  const rest = rand.next() * 0.5;
+  const notes = [];
+  for (let at = 0; at < total;) {
+    const length = Math.min(total - at, rand.pick([1, 2, 2, 3, 4, 4, 5, 6, 8]));
+    if (!notes.length || !rand.chance(rest)) notes.push({ at, length, step: Math.floor(rand.next() * (wide * 2 + 1)) });
+    at += length;
+  }
+  return [...notes, ...notes.map((note) => ({ ...note, at: note.at + total }))];
+}
+
+function rollBass(song, role, alien = song.wild) {
+  return withPart(song, role, { bass: makeRandom(newSeed()).weighted([["follow", 3], ["drone", alien ? 3 : 1]]) });
+}
+
+function rollDrums(song, role, alien = song.wild, feel = null) {
+  const rand = makeRandom(newSeed());
+  if (!alien) return withPart(song, role, { drums: beatFor(feel ?? rollFeel(rand, song), role), hits: null });
+  return withPart(song, role, { drums: rand.pick(Object.keys(BEATS)), hits: rand.chance(0.5) ? scatterHits(song, rand) : null });
+}
+
+function scatterHits(song, rand) {
+  const size = barSteps(song.meter);
+  const bar = PIECES.filter(() => rand.chance(0.6)).flatMap(({ id }) => {
+    const often = 0.05 + rand.next() * 0.3;
+    return Array.from({ length: size }, (_, at) => ({ at, drum: id, loud: rand.pick([0.95, 0.72, 0.38]) })).filter(() => rand.chance(often));
+  });
+  return Array.from({ length: 8 }, (_, n) => bar.map((hit) => ({ ...hit, at: hit.at + n * size }))).flat();
+}
+
+export function rollPart(song, role, fresh = false, alien = song.wild, feel = null) {
   if (fresh) return setArp(rollNotes(rollProgress(song, role), role), role, {});
   const rolls = { chords: rollChords, tune: rollTune, bass: rollBass, drums: rollDrums };
-  return Object.entries(rolls).reduce((next, [piece, roll]) => (locked(song, `${role}.${piece}`) ? next : roll(next, role)), song);
+  return Object.entries(rolls).reduce((next, [piece, roll]) => (locked(song, `${role}.${piece}`) ? next : roll(next, role, alien, feel)), song);
 }
 
-export function rollAll(song, pool = {}) {
-  const rand = makeRandom(newSeed());
+// ─── ROLLING A SONG ───
+
+const PIECE = { tune: "tune", chord: "chords", bass: "bass", drums: "drums" };
+const held = (song, role) => Object.values(PIECE).some((piece) => locked(song, `${role}.${piece}`));
+
+function rollForm(song, rand, alien) {
+  const needed = [...new Set(song.form)].filter((role) => held(song, role));
+  let form = song.form;
+  if (!locked(song, "form") && alien) {
+    form = Array.from({ length: 3 + Math.floor(rand.next() * 8) }, () => rand.pick(ROLES));
+    for (const role of needed) if (!form.includes(role)) form.splice(Math.floor(rand.next() * (form.length + 1)), 0, role);
+  } else if (!locked(song, "form")) {
+    const fitting = FORMS.filter(([list]) => needed.every((role) => list.includes(role)));
+    if (fitting.length) form = rand.weighted(fitting);
+  }
+  const parts = Object.fromEntries(ROLES.filter((role) => form.includes(role) || (song.parts[role] && held(song, role))).map((role) => [role, song.parts[role] ?? { ...blank(role), ...backingOf(song) }]));
+  return { ...song, form, parts };
+}
+
+function rollMeter(song, rand, alien) {
+  if (locked(song, "time") || rolesOf(song).some((role) => locked(song, `${role}.tune`) || (locked(song, `${role}.drums`) && song.parts[role].hits))) return song;
+  let meter;
+  if (alien) {
+    const beats = 2 + Math.floor(rand.next() * 14);
+    meter = { beats, unit: rand.pick([4, 8]), groups: rand.pick(groupingsOf(beats)) };
+  } else {
+    const [beats, unit] = rand.weighted(METER_ODDS);
+    meter = { beats, unit, groups: defaultGroups(beats, unit) };
+  }
+  return rolesOf(song).reduce((next, role) => withPart(next, role, { tune: [], shape: "", arp: [], touched: false, hits: null }), { ...song, meter });
+}
+
+function rollScale(song, rand, alien) {
+  if (locked(song, "scale")) return song;
+  if (!alien) return setScale(song, rand.weighted(SCALE_ODDS));
+  if (rand.chance(0.75)) return setScale(song, rand.pick(SCALES).id);
+  const odds = 0.2 + rand.next() * 0.5;
+  const notes = [0, ...Array.from({ length: 11 }, (_, i) => i + 1).filter(() => rand.chance(odds))];
+  while (notes.length < 3) notes.push(notes.at(-1) + 1 + Math.floor(rand.next() * 5));
+  return setScale(song, "custom", notes);
+}
+
+function rollEffects(rand) {
+  const fx = newEffects();
+  const between = (low, high) => low + Math.floor(rand.next() * (high - low + 1));
+  const order = fx.order.slice();
+  for (let i = order.length - 1; i > 0; i--) {
+    const other = Math.floor(rand.next() * (i + 1));
+    [order[i], order[other]] = [order[other], order[i]];
+  }
+  const type = rand.pick(["lowpass", "bandpass", "highpass"]);
+  const [low, high] = { lowpass: [45, 100], bandpass: [40, 70], highpass: [0, 50] }[type];
+  return {
+    order,
+    filter: { on: rand.chance(0.3), type, cutoff: between(low, high), reso: between(0, 80) },
+    drive: { on: rand.chance(0.3), drive: between(10, 90), tone: between(45, 100), level: between(40, 65) },
+    chorus: { on: rand.chance(0.4), rate: between(0, 100), depth: between(20, 100), mix: between(20, 100) },
+    phaser: { on: rand.chance(0.4), rate: between(0, 100), depth: between(20, 100), mix: between(20, 100) },
+    delay: { on: rand.chance(0.4), time: rand.pick(["1", "2", "3", "4", "6", "8"]), feedback: between(10, 80), mix: between(15, 75) },
+    reverb: { on: rand.chance(0.7), type: rand.pick(["room", "hall", "plate"]), decay: between(10, 100), mix: between(10, 80) },
+  };
+}
+
+function rollMutes(song, rand, alien, off) {
+  const usable = VOICES.filter((voice) => !off.includes(voice));
+  if (!usable.length) return song;
+  const plain = !alien && rand.chance(0.2);
+  const free = (role, voice) => !locked(song, `${role}.${PIECE[voice]}`);
+  const mute = (next, role, voice, muted) => withPart(next, role, { [`${voice}Muted`]: muted });
   let next = song;
+  for (const role of rolesOf(song)) {
+    const playing = alien ? usable.filter(() => rand.chance(0.7)) : plain ? VOICES : rand.weighted(PLAYERS[role]);
+    for (const voice of usable) if (free(role, voice)) next = mute(next, role, voice, !playing.includes(voice));
+    for (const voice of off) next = mute(next, role, voice, true);
+    const open = usable.filter((voice) => free(role, voice));
+    if (open.length && usable.every((voice) => mutedIn(next.parts[role], voice))) next = mute(next, role, rand.pick(open), false);
+  }
+  for (const voice of usable) {
+    const roles = [...new Set(next.form)];
+    const open = roles.filter((role) => free(role, voice));
+    if (open.length && roles.every((role) => mutedIn(next.parts[role], voice))) next = mute(next, rand.pick(open), voice, false);
+    next = setVoice(next, voice, { used: true });
+  }
+  return next;
+}
+
+export function rollAll(song, pool = {}, alien = false) {
+  const rand = makeRandom(newSeed());
+  const off = VOICES.filter((voice) => song.form.every((role) => mutedIn(song.parts[role], voice)));
+  const { wild, ...rest } = song;
+  let next = rollForm(alien ? { ...rest, wild: 1 + (((wild ?? 0) + Math.floor(rand.next() * 254)) % 255) } : rest, rand, alien);
   if (!locked(song, "key")) next = { ...next, tonic: Math.floor(rand.next() * 12) };
-  if (!locked(song, "scale")) next = setScale(next, rand.chance(0.75) ? rand.pick(LIKED) : rand.pick(SCALES).id);
-  if (!locked(song, "time") && !rolesOf(song).some((role) => locked(song, `${role}.tune`) || (locked(song, `${role}.drums`) && song.parts[role].hits))) {
-    const [beats, unit] = rand.weighted(METERS.map(([b, u, weight]) => [[b, u], weight]));
-    next = { ...next, meter: { beats, unit, groups: defaultGroups(beats, unit) } };
-    for (const role of rolesOf(song)) next = withPart(next, role, { tune: [], shape: "", arp: [], touched: false, hits: null });
-  }
-  if (!locked(song, "speed")) next = { ...next, speed: 80 + Math.floor(rand.next() * 13) * 5 };
+  next = rollMeter(rollScale(next, rand, alien), rand, alien);
+  if (!locked(song, "speed")) next = { ...next, speed: alien ? 50 + Math.floor(rand.next() * 151) : 80 + Math.floor(rand.next() * 13) * 5 };
   for (const voice of VOICES) {
-    const sounds = pool[voice === "drums" ? "drums" : "voices"];
-    if (sounds?.length && !locked(song, `sound.${voice}`)) next = setVoice(next, voice, { sound: rand.pick(sounds) });
+    const sounds = (pool[voice === "drums" ? "drums" : "voices"] ?? []).filter((sound) => alien || suits(sound, voice));
+    if (sounds.length && !locked(song, `sound.${voice}`)) next = setVoice(next, voice, { sound: rand.pick(sounds) });
   }
-  return rolesOf(next).reduce((made, role) => rollPart(made, role), next);
+  const feel = alien ? null : rollFeel(rand, next);
+  next = rolesOf(next).reduce((made, role) => rollPart(made, role, false, alien, feel), next);
+  if (!alien && next.form.includes("final") && next.form.includes("chorus")) {
+    if (!held(next, "final")) next = withPart(next, "final", next.parts.chorus);
+    else for (const piece of Object.values(PIECE)) if (!locked(next, `final.${piece}`)) next = copyPiece(next, "chorus", "final", piece);
+  }
+  next = rollMutes(next, rand, alien, off);
+  if (!alien && !wild) return next;
+  for (const role of rolesOf(next)) {
+    for (const voice of ["tune", "chord", "bass"]) if (!locked(next, `${role}.${PIECE[voice]}`)) next = setShift(next, role, alien ? Math.floor(rand.next() * 5) - 2 : 0, voice);
+  }
+  if (locked(next, "effects")) return next;
+  return setVoice({ ...next, fx: alien ? rollEffects(rand) : newEffects() }, "drums", { wet: alien && rand.chance(0.5) });
 }
 
 // ─── CHANGING ───

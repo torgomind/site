@@ -11,6 +11,8 @@ h3 { font: 22px/26px "Alagard", serif; }
 h2, h3 { display: flex; align-items: center; gap: 8px; }
 img { image-rendering: pixelated; width: 32px; height: 32px; flex: none; }
 button:has(> img) { padding-block: 0; }
+img[src*="_dice."], img[src*="dice_roll"], img[src*="alien"] { width: 38px; height: 38px; }
+button:has(> img[src*="_dice."], > img[src*="dice_roll"], > img[src*="alien"]) { min-height: 40px; padding-inline: 6px; }
 svg { width: 16px; height: 16px; flex: none; fill: currentColor; shape-rendering: crispEdges; }
 button, select, input[type="search"] { font: inherit; color: var(--bone); background: var(--stone); border: 1px solid var(--line); padding: 5px 10px; min-height: 34px; cursor: pointer; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
@@ -33,6 +35,10 @@ input[type="range"] { accent-color: var(--c); min-width: 0; }
 
 header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 20px; background: var(--panel); border-bottom: 2px solid var(--gold); }
 .big { min-height: 42px; padding: 0 14px; border-color: var(--gold); }
+#alien, .wild .die { background: #000; }
+body:not(.wild) #alien, .wild #roll { border-color: var(--line); }
+#alien:hover, .wild #roll:hover { border-color: var(--gold) !important; }
+.wild #backdrop { filter: hue-rotate(var(--sick)) saturate(3); }
 .split { width: 2px; height: 34px; margin: 0 12px; background: var(--gold); }
 #mp3 { background: linear-gradient(var(--gold), var(--gold)) no-repeat 0 100% / var(--done, 0%) 4px var(--stone); }
 #mp3:disabled { opacity: 1; }

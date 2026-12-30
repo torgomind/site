@@ -1,7 +1,8 @@
 // tips.js
 export const TIPS = {
   play: "Loop this section, or stop. Space does the same.",
-  roll: "Make a new song: notes, instruments, styles and beats. Anything locked stays as it is.",
+  roll: "Make a new song that should sound good, and play it. Anything locked stays as it is.",
+  alien: "Alien music. Scrambles everything, and turns the small dice alien too, until you press the normal dice. Anything locked stays as it is.",
   undo: "Go back one change.",
   save: "Keep this song. It gets its own little picture up here. There is room for 12.",
   midi: "Download the whole song as a MIDI file.",

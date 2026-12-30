@@ -3,8 +3,8 @@ import { writeArp } from "./arp.js";
 import { TABLES } from "./share_tables.js";
 import { scaleById } from "./theory.js";
 
-const VERSION = "2";
-const KNOWN = ["1", "2"];
+const VERSION = "3";
+const KNOWN = ["1", "2", "3"];
 const LETTERS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const MOST = 400000;
 const FRESH = 8;
@@ -44,6 +44,7 @@ const BARS = 8;
 class Coder {
   constructor(state, version = VERSION) {
     this.first = version === "1";
+    this.third = version === "3";
     this.reading = state !== undefined;
     this.state = state ?? 1n;
     this.steps = [];
@@ -403,14 +404,16 @@ function walkSong(coder, song) {
     done.push(made.parts[role]);
   }
   made.locks = {};
-  if (coder.flag("locks", song && Object.values(song.locks).some(Boolean), coder.first ? 7 : 1, 1)) {
+  if (coder.flag("locks", song && Object.values(song.locks).some(Boolean), coder.first ? 7 : coder.third ? 3 : 1, 1)) {
     const pieces = coder.first ? ["chords", "tune"] : ["chords", "tune", "bass", "drums"];
     const sounds = coder.first ? [] : VOICES.map((voice) => `sound.${voice}`);
-    for (const key of ["key", "scale", "time", "speed", ...sounds, ...roles.flatMap((role) => pieces.map((piece) => `${role}.${piece}`))]) {
-      const started = !coder.first && ["scale", "time"].includes(key);
+    const whole = coder.third ? ["form", "effects"] : [];
+    for (const key of ["key", "scale", "time", "speed", ...whole, ...sounds, ...roles.flatMap((role) => pieces.map((piece) => `${role}.${piece}`))]) {
+      const started = !coder.first && !coder.third && ["scale", "time"].includes(key);
       if (coder.flag(started ? `lock${key}` : "lock", song?.locks[key], coder.first || started ? 1 : 7, started ? 3 : 1)) made.locks[key] = true;
     }
   }
+  if (coder.third && coder.flag("wild", song?.wild, 3, 1)) made.wild = coder.flat(255, song?.wild - 1) + 1;
   return made;
 }
 
