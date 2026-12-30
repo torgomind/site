@@ -11,8 +11,8 @@ h3 { font: 22px/26px "Alagard", serif; }
 h2, h3 { display: flex; align-items: center; gap: 8px; }
 img { image-rendering: pixelated; width: 32px; height: 32px; flex: none; }
 button:has(> img) { padding-block: 0; }
-img[src*="_dice."], img[src*="dice_roll"], img[src*="alien"] { width: 38px; height: 38px; }
-button:has(> img[src*="_dice."], > img[src*="dice_roll"], > img[src*="alien"]) { min-height: 40px; padding-inline: 6px; }
+img[src*="_dice."], img[src*="_roll."], img[src*="alien"] { width: 38px; height: 38px; }
+button:has(> img[src*="_dice."], > img[src*="_roll."], > img[src*="alien"]) { min-height: 40px; padding-inline: 6px; }
 svg { width: 16px; height: 16px; flex: none; fill: currentColor; shape-rendering: crispEdges; }
 button, select, input[type="search"] { font: inherit; color: var(--bone); background: var(--stone); border: 1px solid var(--line); padding: 5px 10px; min-height: 34px; cursor: pointer; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
@@ -37,6 +37,9 @@ header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; a
 #word { display: none; }
 .big { min-height: 42px; padding: 0 14px; border-color: var(--gold); }
 #alien, .wild .die { background: #000; }
+#endless { border-color: var(--line); }
+#endless:hover { border-color: var(--gold); }
+#endless.on { background: #000; border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 body:not(.wild) #alien, .wild #roll { border-color: var(--line); }
 #alien:hover, .wild #roll:hover { border-color: var(--gold) !important; }
 .wild #backdrop { filter: hue-rotate(var(--sick)) saturate(3); }
@@ -238,10 +241,11 @@ div.chords button.now { background: var(--c); color: var(--shade); }
   body { display: grid; grid-template: auto auto minmax(0, 1fr) auto auto auto / repeat(12, minmax(0, 1fr)); gap: 0 8px; height: max(100dvh, 440px); min-height: 0; padding: 0 12px 12px; touch-action: manipulation; }
   body::before { content: ""; grid-area: 1 / 1 / 3 / -1; margin: 0 -12px; background: var(--panel); }
   header, #top, #beside, #song { display: contents; }
-  .split, #midi, #mp3, #volume, #tips, #setup, #song .bar, #form, #part, #menu, #tip, #clock { display: none; }
-  h1 { grid-area: 1 / 1 / 2 / 9; margin: 0; padding: 6px 0; white-space: nowrap; }
-  #roll, #alien, #undo, #share, #save { padding: 0; }
-  #share, #save { grid-row: 1; align-self: center; min-height: 46px; }
+  .split, #midi, #volume, #tips, #setup, #song .bar, #form, #part, #menu, #tip, #clock { display: none; }
+  h1 { grid-area: 1 / 1 / 2 / 7; margin: 0; padding: 6px 0; font-size: min(44px, 10.5vw); white-space: nowrap; }
+  #endless, #roll, #alien, #undo, #mp3, #share, #save { padding: 0; }
+  #mp3, #share, #save { grid-row: 1; align-self: center; min-height: 46px; }
+  #mp3 { grid-column: 7 / 9; }
   #share { grid-column: 9 / 11; }
   #save { grid-column: 11 / 13; }
   #saves { grid-area: 2 / 1 / 3 / -1; flex-wrap: nowrap; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
@@ -255,22 +259,25 @@ div.chords button.now { background: var(--c); color: var(--shade); }
   #whole { min-height: 52px; }
   #track, #track:hover { height: 46px; border: 0 solid transparent; border-width: 14px 0; background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--line); }
   #track b { width: 8px; }
-  #roll, #alien, #undo { grid-row: 6; margin-top: 12px; min-height: 88px; }
-  #roll { grid-column: 1 / 6; }
-  #alien { grid-column: 6 / 11; }
-  #undo { grid-column: 11 / 13; }
-  #roll img, #alien img { width: 76px; height: 76px; }
+  #endless, #roll, #alien, #undo { grid-row: 6; margin-top: 12px; min-height: 88px; }
+  #endless { grid-column: 1 / 4; }
+  #roll { grid-column: 4 / 7; }
+  #alien { grid-column: 7 / 10; }
+  #undo { grid-column: 10 / 13; }
+  #endless img, #roll img, #alien img { width: min(100%, 76px); height: auto; aspect-ratio: 1; }
   #copy { min-height: 56px; }
 }
 @media (max-height: 500px) and (pointer: coarse) and (orientation: landscape) {
   body { grid-template-columns: 54vw repeat(12, minmax(0, 1fr)); height: max(100dvh, 290px); padding: 0 12px 12px 0; }
   body::before { grid-column: 2 / -1; margin: 0 -12px 0 -8px; }
-  h1 { grid-column: 2 / 10; font-size: 36px; }
+  h1 { grid-column: 2 / 8; font-size: min(36px, 4.6vw); }
+  #mp3 { grid-column: 8 / 10; }
   #share { grid-column: 10 / 12; }
   #save { grid-column: 12 / 14; }
   #saves, #word, #transport { grid-column: 2 / -1; }
   #boye { grid-area: 1 / 1 / -1 / 2; width: 100%; height: calc(100% + 12px); margin: 0; border: 0; border-right: 2px solid var(--gold); }
-  #roll { grid-column: 2 / 7; }
-  #alien { grid-column: 7 / 12; }
-  #undo { grid-column: 12 / 14; }
+  #endless { grid-column: 2 / 5; }
+  #roll { grid-column: 5 / 8; }
+  #alien { grid-column: 8 / 11; }
+  #undo { grid-column: 11 / 14; }
 }

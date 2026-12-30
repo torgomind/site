@@ -17,6 +17,7 @@ export class Player {
     this.lanes = Object.fromEntries(VOICES.map((name) => [name, { voice: name === "drums" ? null : "harpsichord", sampler: null, ready: Promise.resolve() }]));
     this.ready = Promise.resolve();
     this.changed = () => {};
+    this.ended = () => {};
     this.tuning = TUNINGS.equal12;
     this.buffers = new Map();
     this.compiled = new Map();
@@ -293,6 +294,7 @@ export class Player {
       this.playing = false;
       this.marks = [];
       this.changed();
+      this.ended();
     }, (this.when - this.context.currentTime) * 1000);
   }
 

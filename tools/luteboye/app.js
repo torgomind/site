@@ -22,7 +22,7 @@ import { TIPS } from "./tips.js";
 const $ = (id) => document.getElementById(id);
 const { TITLES } = Song;
 const PIECES = { chords: "Chords", tune: "Melody", bass: "Bass", drums: "Drums" };
-const PICTURES = { chords: "harp", tune: "lute", bass: "keyboard0a", drums: "drums0a", effects: "mixer0c", dice: "dice_roll", die: "own_dice", alien: "alien_roll", probe: "own_alien", undo: "arrow2c", save: "disk3_8b", midi: "own_midi", mp3: "own_mp3", share: "envelope04a", copy: "b2_copy0b", copied: "b2_tick", tips: "question_mark1c", import: "install0d", spread: "arrows0g", open: "lock_open", shut: "lock_shut", heard: "speaker3a", muted: "speaker3f", play: "own_play", loop: "own_loop", stop: "own_stop", octave: "own_octave", way: "own_way", type: "b5_notes", density: "doc12_music", pace: "gauge0a" };
+const PICTURES = { chords: "harp", tune: "lute", bass: "keyboard0a", drums: "drums0a", effects: "mixer0c", dice: "dice_roll", die: "own_dice", alien: "alien_roll", probe: "own_alien", undo: "arrow2c", save: "disk3_8b", midi: "own_midi", mp3: "own_mp3", share: "envelope04a", copy: "b2_copy0b", copied: "b2_tick", tips: "question_mark1c", import: "install0d", endless: "endless_roll", spread: "arrows0g", open: "lock_open", shut: "lock_shut", heard: "speaker3a", muted: "speaker3f", play: "own_play", loop: "own_loop", stop: "own_stop", octave: "own_octave", way: "own_way", type: "b5_notes", density: "doc12_music", pace: "gauge0a" };
 const SECTIONS = { intro: "sunset1b", verse: "quill0b", prechorus: "fireworks1b", chorus: "fireworks0a", bridge: "bridge0d", final: "trophy0c", outro: "sunset1a" };
 const PEDALS = { filter: "funnel0b", drive: "flame0b", chorus: "bells", phaser: "swirl0d", delay: "stopwatch2a", reverb: "cave" };
 const KIT = { b: "tambourine", c: "cymbol0b", o: "hat_open", h: "hat_shut", t: "drum0f", l: "drum0d", r: "drum0b", s: "drum0a", k: "drum0c" };
@@ -53,6 +53,9 @@ let pool = {};
 let place = Math.min(Number.isInteger(store.place) ? store.place : 0, song.form.length - 1);
 let role = song.form[place];
 let notice = "";
+let endless = false;
+let breath = 0;
+let awake = null;
 
 function read() {
   const fresh = { saves: [], stars: [], volume: 0.8, tips: true };
@@ -66,6 +69,9 @@ function read() {
     if (kept.song) kept.song = Song.upgrade(kept.song);
     kept.saves = kept.saves.map((saved) => ({ ...saved, song: Song.upgrade(saved.song) }));
     for (const saved of kept.saves) saved.face ??= newFace(kept.saves);
+    const now = JSON.stringify(kept.song);
+    const same = kept.saves.filter((saved) => JSON.stringify(saved.song) === now);
+    if (same.length) kept.song = (same.find((saved) => saved.id === kept.opened) ?? same[0]).song;
     return kept;
   } catch {
     if (text) localStorage.setItem(`${KEEP}-unread`, text);
@@ -118,11 +124,14 @@ function show(next, spot = place) {
 
 function change(next, remember = true, spot = place) {
   if (next === song) return;
-  if (remember) {
-    past.push(song);
-    if (past.length > 200) past.shift();
-  }
+  setEndless(false);
+  if (remember) remind();
   show(next, spot);
+}
+
+function remind() {
+  past.push(song);
+  if (past.length > 200) past.shift();
 }
 
 // ─── TOP ───
@@ -152,7 +161,12 @@ function buildTop() {
     $("add").value = "";
     change(Song.addSection(song, wanted), true, song.form.length);
   };
-  $("whole").onclick = () => (player.doing === "song" ? halt() : start(0, false));
+  $("whole").onclick = () => (endless || player.doing === "song" ? halt() : start(0, false));
+  $("endless").onclick = () => {
+    if (endless) return halt();
+    setEndless(true);
+    rollNext();
+  };
   $("track").onclick = seek;
   for (const field of document.querySelectorAll("[data-lock]")) field.append(lockButton(field.dataset.lock, field.dataset.lock === "form" ? "arrangement" : field.dataset.lock));
   for (let i = 0; i < 12; i++) $("notes").append(make("button", { onclick: () => toggleNote(i) }));
@@ -186,7 +200,7 @@ function buildTop() {
     try {
       download(await writeMp3(player, progress), "lute boye.mp3");
     } catch {
-      notice = "MP3 failed";
+      notice = "MP3 export failed.";
     }
     button.disabled = false;
     progress(0);
@@ -196,6 +210,7 @@ function buildTop() {
     if (store.saves.length >= ROOM) return;
     store.count = (store.count ?? 0) + 1;
     store.saves.push({ id: store.count, face: newFace(store.saves), song });
+    store.opened = store.count;
     keep();
     draw();
     $("saves").scrollLeft = $("saves").scrollWidth;
@@ -225,7 +240,7 @@ function openShare() {
   try {
     $("link").textContent = `${HOME}#${writeCode(song)}`;
   } catch {
-    notice = "No link";
+    notice = "No link.";
     return draw();
   }
   $("copy").replaceChildren(picture("copy"));
@@ -260,22 +275,77 @@ function openLink() {
     const next = readCode(code);
     openSong(next);
   } catch {
-    notice = "Broken link";
+    notice = "Invalid link.";
     draw();
   }
 }
 
 function rollSong(alien) {
+  setEndless(false);
+  newSong(alien);
+}
+
+function newSong(alien) {
   if (player.doing) player.stop();
   notice = "";
-  change(Song.rollAll(small.matches ? Song.freeUp(song) : song, pool, alien), true, 0);
+  remind();
+  show(Song.rollAll(small.matches ? Song.freeUp(song) : song, pool, alien), 0);
+  launch(0, false);
+}
+
+// ─── ENDLESS ───
+
+const rollNext = () => newSong(Math.random() < 1 / 3);
+
+function setEndless(on) {
+  clearTimeout(breath);
+  if (endless === on) return;
+  endless = on;
+  stayAwake();
+}
+
+async function stayAwake() {
+  if (!endless) {
+    awake?.release();
+    awake = null;
+    return;
+  }
+  if (!touch.matches || document.hidden || (awake && !awake.released)) return;
+  const held = await navigator.wakeLock?.request("screen").catch(() => null);
+  if (!held) return;
+  if (!endless || (awake && !awake.released)) held.release();
+  else awake = held;
+}
+
+player.ended = () => {
+  clearTimeout(breath);
+  if (endless) breath = setTimeout(rollNext, 2000);
+};
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !endless) return;
+  player.context?.resume();
+  stayAwake();
+});
+
+// ─── SAVES ───
+
+function openSong(next) {
+  if (endless || player.doing) halt();
+  notice = "";
+  change(next, true, 0);
+}
+
+function openSave(saved) {
+  store.opened = saved.id;
+  openSong(saved.song);
+  keep();
   start(0, false);
 }
 
-function openSong(next) {
-  if (player.doing) halt();
-  notice = "";
-  change(next, true, 0);
+function currentSave() {
+  const same = store.saves.filter((saved) => saved.song === song);
+  return same.find((saved) => saved.id === store.opened) ?? same[0];
 }
 
 function download(file, name) {
@@ -287,6 +357,7 @@ function download(file, name) {
 function slide(input, next) {
   let before = null;
   input.addEventListener("input", () => {
+    setEndless(false);
     before ??= song;
     song = next(Number(input.value));
     player.mix(song);
@@ -308,10 +379,19 @@ function toggleNote(i) {
 }
 
 function undo() {
-  if (past.length) show(past.pop());
+  if (!past.length) return;
+  const replay = endless;
+  if (replay) halt();
+  show(past.pop(), replay ? 0 : place);
+  if (replay) launch(0, false);
 }
 
 function start(from, looping, step) {
+  setEndless(false);
+  launch(from, looping, step);
+}
+
+function launch(from, looping, step) {
   player.play(from, looping, step).then(draw);
   draw();
 }
@@ -360,7 +440,7 @@ async function switchBank(voice, name) {
   const sounds = [...(await Banks.soundsIn(name, voice === "drums")).values()].flat().map(([id]) => id);
   const same = sounds.find((id) => Banks.readSound(id).program === program);
   if (sounds.length) setSound(voice, same ?? sounds[0]);
-  else notice = "No drums in that soundfont";
+  else notice = "No drums in soundfont.";
   draw();
 }
 
@@ -377,9 +457,9 @@ async function importFonts(list) {
       for (const lane of Object.values(player.lanes)) if (lane.wanted?.startsWith(`sf2/${name}/`)) lane.wanted = null;
       await switchBank("tune", name);
       await gather();
-      notice = kept ? "" : "Too big to keep";
+      notice = kept ? "" : "Not saved, file too big.";
     } catch {
-      notice = "SF2 files only";
+      notice = "SF2 files only.";
     }
     draw();
   }
@@ -548,6 +628,7 @@ function drawEffects() {
 }
 
 function halt() {
+  setEndless(false);
   player.stop();
   draw();
 }
@@ -868,7 +949,9 @@ addEventListener("pointerdown", (event) => {
 // ─── DRAWING ───
 
 function drawTop() {
-  const whole = player.doing === "song";
+  const whole = endless || player.doing === "song";
+  $("endless").classList.toggle("on", endless);
+  $("endless").setAttribute("aria-pressed", endless);
   $("whole").replaceChildren(picture(whole ? "stop" : "play"));
   $("whole").setAttribute("aria-label", whole ? "Stop" : "Play song");
   $("whole").classList.toggle("on", whole);
@@ -909,6 +992,7 @@ function drawTop() {
     button.setAttribute("aria-pressed", shut);
   }
   for (const id of ["saved", "saves"]) $(id).hidden = !store.saves.length;
+  const current = currentSave();
   $("saves").replaceChildren(
     ...store.saves.map((saved) => {
       const remove = make("button", { onclick: () => {
@@ -918,7 +1002,9 @@ function drawTop() {
       } }, icon("cross"));
       hint(remove, "remove");
       remove.setAttribute("aria-label", `Delete ${saved.face}`);
-      return make("span", {}, hint(make("button", { ariaLabel: `Open ${saved.face}`, onclick: () => openSong(saved.song) }, image(`faces/${saved.face}`)), "saved"), remove);
+      const open = make("button", { ariaLabel: `Play ${saved.face}`, className: saved === current ? "on" : "", onclick: () => openSave(saved) }, image(`faces/${saved.face}`));
+      if (saved === current) open.setAttribute("aria-current", "true");
+      return make("span", {}, hint(open, "saved"), remove);
     }),
   );
 }
@@ -1148,7 +1234,7 @@ addEventListener("keydown", (event) => {
   if (event.target.matches("input[type=search]") || $("scales").open || $("sharing").open) return;
   if (event.code === "Space") {
     event.preventDefault();
-    if (!event.repeat) (player.doing ? halt() : small.matches ? start(0, false) : loop(place));
+    if (!event.repeat) (endless || player.doing ? halt() : small.matches ? start(0, false) : loop(place));
   }
   if (event.key.toLowerCase() === "z" && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
