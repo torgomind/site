@@ -39,6 +39,8 @@ const ICONS = {
 };
 const KEEP = "luteboye";
 const ROOM = 12;
+const small = matchMedia("(max-width: 600px), (max-height: 500px) and (pointer: coarse)");
+const touch = matchMedia("(pointer: coarse)");
 
 const player = new Player();
 const past = [];
@@ -196,13 +198,16 @@ function buildTop() {
     store.saves.push({ id: store.count, face: newFace(store.saves), song });
     keep();
     draw();
+    $("saves").scrollLeft = $("saves").scrollWidth;
   };
   $("share").onclick = openShare;
   $("copy").onclick = copyLink;
   $("sharing").onclick = (event) => event.target === $("sharing") && $("sharing").close();
   const volume = $("volume").querySelector("input");
   volume.value = store.volume;
-  player.setVolume(store.volume);
+  const loudness = () => player.setVolume(small.matches && touch.matches ? 1 : store.volume);
+  loudness();
+  small.addEventListener("change", loudness);
   volume.oninput = () => {
     store.volume = Number(volume.value);
     player.setVolume(store.volume);
@@ -261,13 +266,10 @@ function openLink() {
 }
 
 function rollSong(alien) {
-  const { doing } = player;
-  if (doing) player.stop();
+  if (player.doing) player.stop();
   notice = "";
-  const next = Song.rollAll(song, pool, alien);
-  const spot = next.form[place] === role ? place : Math.max(0, next.form.indexOf(role));
-  change(next, true, spot);
-  start(doing === "loop" ? place : 0, doing === "loop");
+  change(Song.rollAll(small.matches ? Song.freeUp(song) : song, pool, alien), true, 0);
+  start(0, false);
 }
 
 function openSong(next) {
@@ -822,7 +824,7 @@ function buildPart() {
 
   view.notice = make("output", { id: "notice" });
   const fonts = make("span", { id: "fonts" });
-  const load = hint(make("button", { onclick: () => $("file").click() }, picture("import"), "Soundfont"), "import");
+  const load = hint(make("button", { onclick: () => $("file").click() }, picture("import"), "SF2"), "import");
   view.box = make("article", { className: "part" }, make("div", { className: "head" }, view.title, view.play, roll, make("span", { className: "fonts" }, view.notice, fonts, load)), chords, tune, bass, drums, buildEffects());
   $("part").append(view.box);
   drawEffects();
@@ -871,6 +873,7 @@ function drawTop() {
   $("whole").setAttribute("aria-label", whole ? "Stop" : "Play song");
   $("whole").classList.toggle("on", whole);
   $("notice").textContent = notice;
+  $("word").textContent = notice;
   document.body.classList.toggle("wild", Boolean(song.wild));
   document.body.style.setProperty("--sick", `${(song.wild ?? 0) * 137}deg`);
   band.infect(song.wild ?? 0);
@@ -1145,7 +1148,7 @@ addEventListener("keydown", (event) => {
   if (event.target.matches("input[type=search]") || $("scales").open || $("sharing").open) return;
   if (event.code === "Space") {
     event.preventDefault();
-    if (!event.repeat) (player.doing ? halt() : loop(place));
+    if (!event.repeat) (player.doing ? halt() : small.matches ? start(0, false) : loop(place));
   }
   if (event.key.toLowerCase() === "z" && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();

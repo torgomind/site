@@ -34,6 +34,7 @@ input[type="range"] { accent-color: var(--c); min-width: 0; }
 /* ─── HEADER ─── */
 
 header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 20px; background: var(--panel); border-bottom: 2px solid var(--gold); }
+#word { display: none; }
 .big { min-height: 42px; padding: 0 14px; border-color: var(--gold); }
 #alien, .wild .die { background: #000; }
 body:not(.wild) #alien, .wild #roll { border-color: var(--line); }
@@ -229,4 +230,47 @@ div.chords button.now { background: var(--c); color: var(--shade); }
   .side { border-right: 0; }
   .fonts { margin-left: 0; }
   .pedal.wide { flex-basis: 100%; }
+}
+
+/* ─── PHONE ─── */
+
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+  body { display: grid; grid-template: auto auto minmax(0, 1fr) auto auto auto / repeat(12, minmax(0, 1fr)); gap: 0 8px; height: max(100dvh, 440px); min-height: 0; padding: 0 12px 12px; touch-action: manipulation; }
+  body::before { content: ""; grid-area: 1 / 1 / 3 / -1; margin: 0 -12px; background: var(--panel); }
+  header, #top, #beside, #song { display: contents; }
+  .split, #midi, #mp3, #volume, #tips, #setup, #song .bar, #form, #part, #menu, #tip, #clock { display: none; }
+  h1 { grid-area: 1 / 1 / 2 / 9; margin: 0; padding: 6px 0; white-space: nowrap; }
+  #roll, #alien, #undo, #share, #save { padding: 0; }
+  #share, #save { grid-row: 1; align-self: center; min-height: 46px; }
+  #share { grid-column: 9 / 11; }
+  #save { grid-column: 11 / 13; }
+  #saves { grid-area: 2 / 1 / 3 / -1; flex-wrap: nowrap; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
+  #saves span { flex: none; }
+  #saves button { min-height: 44px; }
+  #saves button + button { width: 28px; }
+  #boye { grid-area: 3 / 1 / 4 / -1; width: calc(100% + 24px); max-width: none; height: 100%; min-height: 0; margin: 0 -12px; contain: size; outline: 0; border-block: 2px solid var(--gold); }
+  #word { grid-area: 4 / 1 / 5 / -1; margin-top: 10px; text-align: center; color: var(--gold); }
+  #word:not(:empty) { display: block; }
+  #transport { grid-area: 5 / 1 / 6 / -1; margin: 12px 0 0; }
+  #whole { min-height: 52px; }
+  #track, #track:hover { height: 46px; border: 0 solid transparent; border-width: 14px 0; background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--line); }
+  #track b { width: 8px; }
+  #roll, #alien, #undo { grid-row: 6; margin-top: 12px; min-height: 88px; }
+  #roll { grid-column: 1 / 6; }
+  #alien { grid-column: 6 / 11; }
+  #undo { grid-column: 11 / 13; }
+  #roll img, #alien img { width: 76px; height: 76px; }
+  #copy { min-height: 56px; }
+}
+@media (max-height: 500px) and (pointer: coarse) and (orientation: landscape) {
+  body { grid-template-columns: 54vw repeat(12, minmax(0, 1fr)); height: max(100dvh, 290px); padding: 0 12px 12px 0; }
+  body::before { grid-column: 2 / -1; margin: 0 -12px 0 -8px; }
+  h1 { grid-column: 2 / 10; font-size: 36px; }
+  #share { grid-column: 10 / 12; }
+  #save { grid-column: 12 / 14; }
+  #saves, #word, #transport { grid-column: 2 / -1; }
+  #boye { grid-area: 1 / 1 / -1 / 2; width: 100%; height: calc(100% + 12px); margin: 0; border: 0; border-right: 2px solid var(--gold); }
+  #roll { grid-column: 2 / 7; }
+  #alien { grid-column: 7 / 12; }
+  #undo { grid-column: 12 / 14; }
 }

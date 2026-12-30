@@ -220,6 +220,11 @@ function rollMutes(song, rand, alien, off) {
   return next;
 }
 
+export function freeUp(song) {
+  const loose = rolesOf(song).reduce((next, role) => withPart(next, role, Object.fromEntries(VOICES.map((voice) => [`${voice}Muted`, false]))), { ...song, locks: {} });
+  return VOICES.reduce((next, voice) => (next.band[voice].level < 0.2 ? setVoice(next, voice, { level: 1 }) : next), loose);
+}
+
 export function rollAll(song, pool = {}, alien = false) {
   const rand = makeRandom(newSeed());
   const off = VOICES.filter((voice) => song.form.every((role) => mutedIn(song.parts[role], voice)));

@@ -72,7 +72,7 @@ export const TIPS = {
   "reverb.decay": "How long the space rings.",
   "reverb.mix": "How much of the space you hear.",
   bank: "Which soundfont to choose from.",
-  import: "Add instruments from a soundfont. You can also drop the file onto the page. It stays in this browser.",
+  import: "Add instruments from a soundfont (an SF2 file). You can also drop the file onto the page. It stays in this browser.",
   unbank: "Remove this imported soundfont. Your own file is not touched.",
   chord: "Chords behind the melody, for this section. Ring holds them, Strum repeats them, Pick plays one note at a time.",
   bass: "A low note under the melody, for this section. Follow changes with the chords. Drone stays on the home note.",

@@ -24,6 +24,10 @@ const PLAYERS = {
   tune: { art: "lute", x: 64, y: 54, lean: 1, sway: 4, dip: 4, phase: 0, glyphs: GLYPHS, light: 61, shade: "#07050b" },
 };
 const FLOOR = 122;
+const WIDEST = 240;
+const CLOSEST = 184;
+const ASIDE = 3;
+const TALLEST = 186;
 const WALLS = ["#1f1932", "#2c2136", "#1a1322"];
 const LEFT_DRUMS = "kl";
 const STRONG = "kslr";
@@ -164,6 +168,8 @@ export class Band {
     this.flip = false;
     this.colour = "#f2c14e";
     this.seed = 0;
+    this.left = 0;
+    this.rise = 0;
     this.walls = WALLS;
     this.players = Object.entries(PLAYERS).map(([voice, set]) => {
       const picture = new Image();
@@ -321,6 +327,8 @@ export class Band {
       for (const key of ["chord", "tune", "bass", "left", "right"]) now[key] = around(score[key], show.exact, score.total, show.seconds);
     }
     const { pen, canvas } = this;
+    this.fit(canvas);
+    pen.setTransform(1, 0, 0, 1, this.left, this.rise);
     pen.imageSmoothingEnabled = false;
     this.floor(pen, canvas);
     for (const player of this.players) {
@@ -363,13 +371,24 @@ export class Band {
     this.drawNotes(pen);
   }
 
+  fit(canvas) {
+    const shape = canvas.clientHeight / canvas.clientWidth || TALLEST / WIDEST;
+    const width = Math.max(CLOSEST, Math.round(TALLEST / shape));
+    const height = Math.max(TALLEST, Math.round(width * shape));
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    this.left = Math.floor((width - WIDEST) / 2) - (width < WIDEST ? Math.round(((WIDEST - width) / (WIDEST - CLOSEST)) * ASIDE) : 0);
+    this.rise = Math.round((height - TALLEST) * 0.7);
+  }
+
   floor(pen, canvas) {
+    const end = canvas.height - this.rise;
     pen.fillStyle = this.walls[0];
-    pen.fillRect(0, 0, canvas.width, FLOOR);
+    pen.fillRect(-this.left, -this.rise, canvas.width, FLOOR + this.rise);
     pen.fillStyle = this.walls[1];
-    pen.fillRect(0, FLOOR, canvas.width, canvas.height - FLOOR);
+    pen.fillRect(-this.left, FLOOR, canvas.width, end - FLOOR);
     pen.fillStyle = this.walls[2];
-    for (let y = FLOOR, gap = 4; y < canvas.height; y += gap, gap += 2) pen.fillRect(0, y, canvas.width, 1);
+    for (let y = FLOOR, gap = 4; y < end; y += gap, gap += 2) pen.fillRect(-this.left, y, canvas.width, 1);
   }
 
   beam(pen, player) {
@@ -377,8 +396,8 @@ export class Band {
     const edge = player.y + TALL - 8;
     pen.fillStyle = player.glow ?? this.colour;
     pen.globalAlpha = 0.09 * player.bright;
-    for (let y = 0; y < edge; y += 2) {
-      const half = Math.round(9 + (y / edge) * 25);
+    for (let y = -this.rise; y < edge; y += 2) {
+      const half = Math.round(9 + ((y + this.rise) / (edge + this.rise)) * 25);
       pen.fillRect(middle - half, y, half * 2, 2);
     }
     pen.globalAlpha = 0.24 * player.bright;
