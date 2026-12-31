@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Msg Encryption | TORGOMIND</title>
+	<meta name="description" content="Scramble a message with a password, and unscramble it with the same one. Runs entirely in your browser. A free tool from TORGOMIND.">
+	<link rel="stylesheet" href="../../assets/css/style.css">
+	<link rel="stylesheet" href="../../assets/css/tools.css">
+	<style>
+		.mode-bar {
+			display: grid;
+			grid-template-columns: 1fr auto 1fr;
+			gap: 12px;
+			max-width: 560px;
+			margin: 0 auto 1.2rem;
+		}
+
+		.tool-page .mode-bar button {
+			font-size: 1.1rem;
+			padding: 0.5rem 1rem;
+			text-transform: uppercase;
+		}
+
+		.password-panel {
+			--glow: var(--color-border-card);
+			margin-bottom: 1.2rem;
+		}
+
+		.password-panel[data-strength="bad"] {
+			--glow: #ff3b30;
+		}
+
+		.password-panel[data-strength="okay"] {
+			--glow: #e8963a;
+		}
+
+		.password-panel[data-strength="good"] {
+			--glow: #5fbf6a;
+		}
+
+		.password-row {
+			display: flex;
+			gap: 12px;
+			margin-top: 6px;
+		}
+
+		.tool-page #password {
+			flex: 1;
+			min-width: 0;
+			font-size: 1.1rem;
+			padding: 0.5rem 0.7rem;
+			border: 2px solid var(--glow);
+			transition: border-color 0.3s ease, box-shadow 0.3s ease;
+		}
+
+		.password-panel[data-strength="okay"] #password,
+		.password-panel[data-strength="good"] #password {
+			box-shadow: 0 0 8px var(--glow);
+		}
+
+		.password-panel[data-strength="bad"] #password {
+			animation: throb 1.4s ease-in-out infinite alternate;
+		}
+
+		@keyframes throb {
+			from {
+				box-shadow: 0 0 4px var(--glow);
+			}
+
+			to {
+				box-shadow: 0 0 20px 3px var(--glow);
+			}
+		}
+
+		.password-note {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 4px 16px;
+			min-height: 2rem;
+			margin-top: 8px;
+			font-size: 0.9rem;
+			color: var(--glow);
+		}
+
+		.tool-page #generate {
+			padding: 0;
+			letter-spacing: 0;
+			color: #ff8078;
+			background: none;
+			border: none;
+			text-decoration: underline;
+		}
+
+		.tool-page #generate:hover,
+		.tool-page #generate:focus-visible {
+			color: var(--color-text-light);
+			background: none;
+		}
+
+		.panes {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 16px;
+		}
+
+		.pane {
+			display: flex;
+			flex-direction: column;
+			gap: 6px;
+			min-width: 0;
+		}
+
+		.pane-head {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+		}
+
+		.tool-page .panes textarea {
+			width: 100%;
+			height: 52vh;
+			min-height: 260px;
+			resize: vertical;
+			padding: 14px;
+			font-size: 1rem;
+			line-height: 1.5;
+			overflow-wrap: anywhere;
+			transition: opacity 0.2s ease;
+		}
+
+		.panes textarea.stale {
+			opacity: 0.4;
+		}
+
+		#status {
+			margin-left: auto;
+			color: var(--color-text-light);
+		}
+
+		@media (max-width: 800px) {
+			.panes {
+				grid-template-columns: 1fr;
+			}
+
+			.tool-page .panes textarea {
+				height: 35vh;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.password-panel[data-strength="bad"] #password {
+				animation: none;
+				box-shadow: 0 0 14px var(--glow);
+			}
+		}
+	</style>
+</head>
+<body class="tool-page">
+	<div class="tool-shell">
+		<nav class="tool-topbar">
+			<a href="../index.html">« tools</a>
+			<a href="../../index.html">torgomind</a>
+		</nav>
+
+		<h1 class="tool-title">msg encryption</h1>
+		<p class="tool-sub">scramble a message with a password. nothing leaves your browser</p>
+
+		<div class="mode-bar">
+			<button id="mode-encrypt" class="active" aria-pressed="true">encrypt</button>
+			<button id="swap" title="Swap direction" aria-label="Swap direction">⇄</button>
+			<button id="mode-decrypt" aria-pressed="false">decrypt</button>
+		</div>
+
+		<div class="tool-panel password-panel" id="password-panel">
+			<label for="password" class="tool-label">Password</label>
+			<div class="password-row">
+				<input id="password" type="text" class="tool-mono" autocomplete="off" autocapitalize="off" spellcheck="false">
+				<button id="copy-password">Copy</button>
+			</div>
+			<div class="password-note">
+				<button id="generate">click here to generate a safe password</button>
+				<span id="verdict"></span>
+				<span id="status" class="tool-status" role="status"></span>
+			</div>
+		</div>
+
+		<div class="panes">
+			<div class="pane">
+				<div class="pane-head">
+					<label for="input" class="tool-label" id="input-label"></label>
+					<button id="clear">Clear</button>
+				</div>
+				<textarea id="input" spellcheck="false"></textarea>
+			</div>
+			<div class="pane">
+				<div class="pane-head">
+					<label for="output" class="tool-label" id="output-label"></label>
+					<button id="copy-output" class="primary" disabled>Copy</button>
+				</div>
+				<textarea id="output" spellcheck="false" readonly></textarea>
+			</div>
+		</div>
+	</div>
+<script src="words.js"></script>
+<script>
+	const FORMAT_VERSION = 1;
+	const SALT_BYTES = 16;
+	const IV_BYTES = 12;
+	const TAG_BYTES = 16;
+	const HEADER_BYTES = 1 + SALT_BYTES + IV_BYTES;
+	const KEY_ROUNDS = 600000;
+	const PASSWORD_WORDS = 5;
+	const TYPING_DELAY = 350;
+	const OBVIOUS = /password|passw0rd|letmein|qwerty|qwertyuiop|asdf|zxcv|welcome|admin|login|secret|iloveyou|monkey|dragon|torgomind|torgo|abc123|abcdef|123456789|12345678|1234567|123456|12345|1234|123|(19|20)\d\d/g;
+
+	const LABELS = {
+		encrypt: {
+			input: "Your message",
+			output: "Scrambled",
+			placeholder: "Type or paste your message"
+		},
+		decrypt: {
+			input: "Scrambled message",
+			output: "Unscrambled",
+			placeholder: "Paste a scrambled message"
+		}
+	};
+
+	const input = document.getElementById("input");
+	const output = document.getElementById("output");
+	const password = document.getElementById("password");
+	const passwordPanel = document.getElementById("password-panel");
+	const generateButton = document.getElementById("generate");
+	const verdict = document.getElementById("verdict");
+	const statusLine = document.getElementById("status");
+	const copyOutput = document.getElementById("copy-output");
+	const modeButtons = {
+		encrypt: document.getElementById("mode-encrypt"),
+		decrypt: document.getElementById("mode-decrypt")
+	};
+
+	let mode = "encrypt";
+	let latestJob = 0;
+	let typingTimer = 0;
+	let flashTimer = 0;
+
+	async function makeKey(passwordText, salt) {
+		const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(passwordText), "PBKDF2", false, ["deriveKey"]);
+		return crypto.subtle.deriveKey(
+			{ name: "PBKDF2", hash: "SHA-256", salt, iterations: KEY_ROUNDS },
+			material,
+			{ name: "AES-GCM", length: 256 },
+			false,
+			["encrypt", "decrypt"]
+		);
+	}
+
+	function toBase64(bytes) {
+		let binary = "";
+		for (const byte of bytes) binary += String.fromCharCode(byte);
+		return btoa(binary);
+	}
+
+	function fromBase64(text) {
+		return Uint8Array.from(atob(text.replace(/\s+/g, "")), char => char.charCodeAt(0));
+	}
+
+	async function encryptText(text, passwordText) {
+		const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
+		const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+		const key = await makeKey(passwordText, salt);
+		const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(text)));
+		const packed = new Uint8Array(HEADER_BYTES + sealed.length);
+		packed[0] = FORMAT_VERSION;
+		packed.set(salt, 1);
+		packed.set(iv, 1 + SALT_BYTES);
+		packed.set(sealed, HEADER_BYTES);
+		return toBase64(packed);
+	}
+
+	async function decryptText(text, passwordText) {
+		let packed;
+		try {
+			packed = fromBase64(text);
+		} catch {
+			throw new Error("That doesn't look like a scrambled message");
+		}
+		if (packed.length < HEADER_BYTES + TAG_BYTES || packed[0] !== FORMAT_VERSION) {
+			throw new Error("That doesn't look like a scrambled message");
+		}
+		const salt = packed.slice(1, 1 + SALT_BYTES);
+		const iv = packed.slice(1 + SALT_BYTES, HEADER_BYTES);
+		const key = await makeKey(passwordText, salt);
+		try {
+			const opened = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, packed.slice(HEADER_BYTES));
+			return new TextDecoder("utf-8", { ignoreBOM: true }).decode(opened);
+		} catch {
+			throw new Error("Wrong password, or part of the message is missing");
+		}
+	}
+
+	function showStatus(message) {
+		clearTimeout(flashTimer);
+		statusLine.textContent = message;
+	}
+
+	function flash(message) {
+		showStatus(message);
+		flashTimer = setTimeout(() => { statusLine.textContent = ""; }, 1500);
+	}
+
+	function setOutput(text) {
+		output.value = text;
+		output.classList.remove("stale");
+		copyOutput.disabled = !text;
+	}
+
+	async function convert() {
+		const job = ++latestJob;
+		if (!input.value.trim() || !password.value) {
+			setOutput("");
+			showStatus(input.value.trim() ? "Enter a password" : "");
+			return;
+		}
+		if (!window.crypto || !crypto.subtle) {
+			setOutput("");
+			showStatus("This needs a secure https page to work");
+			return;
+		}
+		try {
+			const result = await (mode === "encrypt" ? encryptText : decryptText)(input.value, password.value);
+			if (job !== latestJob) return;
+			setOutput(result);
+			showStatus("");
+		} catch (error) {
+			if (job !== latestJob) return;
+			setOutput("");
+			showStatus(error.message);
+		}
+	}
+
+	function queueConvert() {
+		latestJob++;
+		clearTimeout(typingTimer);
+		output.classList.add("stale");
+		copyOutput.disabled = true;
+		typingTimer = setTimeout(convert, TYPING_DELAY);
+	}
+
+	function passwordBits(text) {
+		const trimmed = text.toLowerCase().replace(OBVIOUS, "");
+		let pool = 0;
+		if (/[a-z]/.test(trimmed)) pool += 26;
+		if (/[A-Z]/.test(text)) pool += 26;
+		if (/\d/.test(trimmed)) pool += 10;
+		if (/[^a-z\d]/.test(trimmed)) pool += 20;
+		const usefulLength = Math.min(trimmed.length, new Set(trimmed).size * 2);
+		return pool ? usefulLength * Math.log2(pool) : 0;
+	}
+
+	function ratePassword() {
+		if (mode === "decrypt") {
+			passwordPanel.dataset.strength = "none";
+			generateButton.hidden = true;
+			verdict.textContent = "use the password it was scrambled with";
+			return;
+		}
+		const bits = passwordBits(password.value);
+		const strength = bits < 45 ? "bad" : bits < 70 ? "okay" : "good";
+		passwordPanel.dataset.strength = strength;
+		generateButton.hidden = strength !== "bad";
+		verdict.textContent = { bad: "", okay: "not bad", good: "good password" }[strength];
+	}
+
+	function randomIndex(count) {
+		const limit = Math.floor(0x100000000 / count) * count;
+		const draw = new Uint32Array(1);
+		do {
+			crypto.getRandomValues(draw);
+		} while (draw[0] >= limit);
+		return draw[0] % count;
+	}
+
+	function generatePassword() {
+		return Array.from({ length: PASSWORD_WORDS }, () => WORDS[randomIndex(WORDS.length)]).join("-");
+	}
+
+	function setMode(nextMode) {
+		if (nextMode === mode) return;
+		const carried = output.classList.contains("stale") ? "" : output.value;
+		mode = nextMode;
+		if (carried) input.value = carried;
+		setOutput("");
+		applyMode();
+		clearTimeout(typingTimer);
+		convert();
+	}
+
+	function applyMode() {
+		for (const [buttonMode, button] of Object.entries(modeButtons)) {
+			button.classList.toggle("active", buttonMode === mode);
+			button.setAttribute("aria-pressed", String(buttonMode === mode));
+		}
+		document.getElementById("input-label").textContent = LABELS[mode].input;
+		document.getElementById("output-label").textContent = LABELS[mode].output;
+		input.placeholder = LABELS[mode].placeholder;
+		ratePassword();
+	}
+
+	async function copyFrom(field) {
+		if (!field.value) return flash("Nothing to copy");
+		try {
+			await navigator.clipboard.writeText(field.value);
+		} catch {
+			field.select();
+			document.execCommand("copy");
+		}
+		flash("Copied");
+	}
+
+	input.addEventListener("input", queueConvert);
+	password.addEventListener("input", () => {
+		ratePassword();
+		queueConvert();
+	});
+	generateButton.addEventListener("click", () => {
+		password.value = generatePassword();
+		ratePassword();
+		queueConvert();
+		password.focus();
+	});
+	modeButtons.encrypt.addEventListener("click", () => setMode("encrypt"));
+	modeButtons.decrypt.addEventListener("click", () => setMode("decrypt"));
+	document.getElementById("swap").addEventListener("click", () => setMode(mode === "encrypt" ? "decrypt" : "encrypt"));
+	document.getElementById("copy-password").addEventListener("click", () => copyFrom(password));
+	copyOutput.addEventListener("click", () => copyFrom(output));
+	document.getElementById("clear").addEventListener("click", () => {
+		input.value = "";
+		clearTimeout(typingTimer);
+		convert();
+		input.focus();
+	});
+
+	applyMode();
+</script>
+</body>
+</html>

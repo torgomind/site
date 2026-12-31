@@ -3,8 +3,8 @@ import { writeArp } from "./arp.js";
 import { TABLES } from "./share_tables.js";
 import { scaleById } from "./theory.js";
 
-const VERSION = "3";
-const KNOWN = ["1", "2", "3"];
+const VERSION = "4";
+const KNOWN = ["1", "2", "3", "4"];
 const LETTERS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const MOST = 400000;
 const FRESH = 8;
@@ -23,6 +23,7 @@ const PACES = [4, 2, 1];
 const CHORD_STYLES = ["ring", "strum", "pick"];
 const BASS_STYLES = ["follow", "drone"];
 const BEATS = ["Rock", "Pop", "Ballad", "Half time", "Punk", "Hip hop", "Boom bap", "Trip hop", "Break", "Jungle", "Reggae", "Bossa", "Jazz", "Waltz", "March", "Toms", "Folk", "Shaker", "Heartbeat"];
+const BEATS_NOW = [...BEATS, "Rolled"];
 const SHAPES = ["Steps up", "Steps down", "Arch", "Valley", "Waves", "Echo", "Rocking", "Leaps", "Climbing pairs", "Falling pairs", "Low note", "Late", "Long notes"];
 const SMALL = 1024;
 const DRUMS = ["b", "c", "o", "h", "t", "l", "r", "s", "k"];
@@ -44,7 +45,8 @@ const BARS = 8;
 class Coder {
   constructor(state, version = VERSION) {
     this.first = version === "1";
-    this.third = version === "3";
+    this.third = Number(version) >= 3;
+    this.fourth = Number(version) >= 4;
     this.reading = state !== undefined;
     this.state = state ?? 1n;
     this.steps = [];
@@ -378,8 +380,10 @@ function walkPart(coder, part, song, before) {
   for (const key of ["shift", "chordShift", "bassShift"]) made[key] = listed(coder, "shift", [-2, -1, 0, 1, 2], part?.[key], past?.[key] ?? 0);
   made.chord = listed(coder, "chordstyle", CHORD_STYLES, part?.chord, past?.chord ?? "ring", [1, 1]);
   made.bass = listed(coder, "bassstyle", BASS_STYLES, part?.bass, past?.bass ?? "follow", [2, 1]);
-  made.drums = listed(coder, "beat", BEATS, part?.drums, past?.drums ?? "Rock", [1, 7]);
-  made.hits = coder.flag("hits", part?.hits, 7, 1) ? (twin("hits") ?? walkHits(coder, part?.hits, settings)) : null;
+  made.drums = coder.fourth
+    ? listed(coder, "beat", BEATS_NOW, part?.drums, past?.drums ?? "Rolled", [3, 1])
+    : listed(coder, "beat", BEATS, part?.drums, past?.drums ?? "Rock", [1, 7]);
+  made.hits = coder.flag("hits", part?.hits, ...(made.drums === "Rolled" ? [1, 15] : [7, 1])) ? (twin("hits") ?? walkHits(coder, part?.hits, settings)) : null;
   for (const voice of VOICES) {
     const usual = past ? past[`${voice}Muted`] : coder.first && voice !== "tune";
     made[`${voice}Muted`] = coder.flag(past ? "mute" : `mute${voice}`, part && part[`${voice}Muted`] !== usual, ...(past || voice === "tune" || !coder.first ? [7, 1] : [1, 1])) ? !usual : usual;

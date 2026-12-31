@@ -2,6 +2,8 @@
 import { Band } from "./band.js";
 import { OCTAVES, PACES, WAYS } from "./engine/arp.js";
 import * as Banks from "./engine/banks.js";
+import { ROLLED } from "./engine/beats.js";
+import { nameOf } from "./engine/names.js";
 import { BEATS, PIECES as DRUMS } from "./engine/drums.js";
 import { EFFECTS } from "./engine/effects.js";
 import { SCALES } from "./engine/data.js";
@@ -29,7 +31,7 @@ const KIT = { b: "tambourine", c: "cymbol0b", o: "hat_open", h: "hat_shut", t: "
 const STYLES = {
   chord: [["ring", "Ring"], ["strum", "Strum"], ["pick", "Pick"]],
   bass: [["follow", "Follow"], ["drone", "Drone"]],
-  drums: [...Object.keys(BEATS).map((name) => [name, name])],
+  drums: [[ROLLED, ROLLED], ...Object.keys(BEATS).map((name) => [name, name])],
 };
 const ICONS = {
   cross: "M2 2h3v2h2v2h2V4h2V2h3v3h-2v2h-2v2h2v2h2v3h-3v-2H9v-2H7v2H5v2H2v-3h2V9h2V7H4V5H2z",
@@ -191,14 +193,15 @@ function buildTop() {
   $("roll").onclick = () => rollSong(false);
   $("alien").onclick = () => rollSong(true);
   $("undo").onclick = undo;
-  $("midi").onclick = () => download(new Blob([writeMidi(song)], { type: "audio/midi" }), "lute boye.mid");
+  $("midi").onclick = () => download(new Blob([writeMidi(song)], { type: "audio/midi" }), `${nameOf(song)}.mid`);
   $("mp3").onclick = async () => {
     const button = $("mp3");
     const progress = (part) => button.style.setProperty("--done", `${Math.round(part * 100)}%`);
+    const name = nameOf(song);
     button.disabled = true;
     notice = "";
     try {
-      download(await writeMp3(player, progress), "lute boye.mp3");
+      download(await writeMp3(player, progress), `${name}.mp3`);
     } catch {
       notice = "MP3 export failed.";
     }
@@ -809,7 +812,8 @@ function sideOf(piece, voice, ...extra) {
     head.wet = hint(make("button", { textContent: "Effects", onclick: () => change(Song.setVoice(song, "drums", { wet: !song.band.drums.wet })) }), "wet");
     last.append(head.wet);
   }
-  if (["bass", "drums"].includes(piece)) last.append(pieceLock(piece));
+  if (piece === "bass") last.append(pieceLock(piece));
+  if (piece === "drums") last.append(...rollAndLock(piece, Song.rollDrums));
   head.spread = hint(make("button", { className: "spread", onclick: () => change(Song.spread(song, role, voice)) }, picture("spread")), `spread.${voice}`);
   head.spread.setAttribute("aria-label", `Use these ${PIECES[piece]} settings in every section`);
   last.append(head.spread);

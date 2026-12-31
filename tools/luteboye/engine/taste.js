@@ -65,9 +65,11 @@ const TURNING = [
 ];
 const SIZES = { verse: "main", prechorus: "main", chorus: "big", final: "big" };
 
-export function rollFeel(rand, { speed, meter }) {
+export function rollFeel(rand, { speed, meter }, wild = false) {
+  if (wild) return rand.pick([...FEELS, ...TURNING]);
   if (meter.groups.every((size) => size === 3) && rand.chance(0.6)) return rand.pick(TURNING);
   return rand.pick(FEELS.filter(({ slow, fast }) => speed >= slow && speed <= fast));
 }
 
 export const beatFor = (feel, role) => feel[SIZES[role] ?? "soft"];
+export const sizeFor = (role) => (role === "prechorus" ? "near" : (SIZES[role] ?? "soft"));

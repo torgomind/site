@@ -1,11 +1,12 @@
 // song.js
 import { OCTAVES, PACES, WAYS, writeArp } from "./arp.js";
 import { SCALES } from "./data.js";
-import { BEATS, beatHits, keyOf, PIECES } from "./drums.js";
+import { growBeat, makeGroove, ROLLED } from "./beats.js";
+import { beatHits, keyOf } from "./drums.js";
 import { newEffects } from "./effects.js";
 import { makeRandom, newSeed } from "./random.js";
 import { barSteps, defaultGroups, groupingsOf, groupStarts, notesOf, rollRhythm, stepsPerBeat } from "./rhythm.js";
-import { beatFor, FORMS, METER_ODDS, PLAYERS, rollFeel, SCALE_ODDS, suits } from "./taste.js";
+import { beatFor, FORMS, METER_ODDS, PLAYERS, rollFeel, SCALE_ODDS, sizeFor, suits } from "./taste.js";
 import { chordOf, pitchOf, rollProgression, scaleById } from "./theory.js";
 import { SHAPES } from "./shapes.js";
 import { baseOf, eventsOf, moveNotes, refit, writeShape, writeTune } from "./tune.js";
@@ -113,19 +114,20 @@ function rollBass(song, role, alien = song.wild) {
   return withPart(song, role, { bass: makeRandom(newSeed()).weighted([["follow", 3], ["drone", alien ? 3 : 1]]) });
 }
 
-function rollDrums(song, role, alien = song.wild, feel = null) {
+export function rollDrums(song, role, alien = song.wild, feel = null) {
   const rand = makeRandom(newSeed());
-  if (!alien) return withPart(song, role, { drums: beatFor(feel ?? rollFeel(rand, song), role), hits: null });
-  return withPart(song, role, { drums: rand.pick(Object.keys(BEATS)), hits: rand.chance(0.5) ? scatterHits(song, rand) : null });
+  return grown(song, role, feel ?? feelFor(song, rand, alien), alien, rand);
 }
 
-function scatterHits(song, rand) {
+const feelFor = (song, rand = makeRandom(newSeed()), alien = song.wild) => ({ ...rollFeel(rand, song, alien) });
+
+function grown(song, role, feel, alien = song.wild, rand = makeRandom(newSeed())) {
+  const part = song.parts[role];
   const size = barSteps(song.meter);
-  const bar = PIECES.filter(() => rand.chance(0.6)).flatMap(({ id }) => {
-    const often = 0.05 + rand.next() * 0.3;
-    return Array.from({ length: size }, (_, at) => ({ at, drum: id, loud: rand.pick([0.95, 0.72, 0.38]) })).filter(() => rand.chance(often));
-  });
-  return Array.from({ length: 8 }, (_, n) => bar.map((hit) => ({ ...hit, at: hit.at + n * size }))).flat();
+  const wild = Boolean(alien);
+  const accents = part.tuneMuted ? [] : [...new Set(lineOf(part).filter(({ at }) => at < size * 2).map(({ at }) => at % size))];
+  feel.groove ??= makeGroove(rand, feel.main, song, accents, wild);
+  return withPart(song, role, { drums: ROLLED, hits: growBeat(rand, beatFor(feel, role), song, accents, wild, feel.groove, sizeFor(role)) });
 }
 
 export function rollPart(song, role, fresh = false, alien = song.wild, feel = null) {
@@ -237,7 +239,7 @@ export function rollAll(song, pool = {}, alien = false) {
     const sounds = (pool[voice === "drums" ? "drums" : "voices"] ?? []).filter((sound) => alien || suits(sound, voice));
     if (sounds.length && !locked(song, `sound.${voice}`)) next = setVoice(next, voice, { sound: rand.pick(sounds) });
   }
-  const feel = alien ? null : rollFeel(rand, next);
+  const feel = feelFor(next, rand, alien);
   next = rolesOf(next).reduce((made, role) => rollPart(made, role, false, alien, feel), next);
   if (!alien && next.form.includes("final") && next.form.includes("chorus")) {
     if (!held(next, "final")) next = withPart(next, "final", next.parts.chorus);
@@ -266,11 +268,15 @@ export function setScale(song, id, custom) {
 }
 
 export function setMeter(song, meter) {
+  const feel = feelFor({ ...song, meter });
   const rewrite = (next, role) => {
     const shape = SHAPES.find(({ name }) => name === next.parts[role].shape);
     return shape ? setShape(next, role, shape) : rollNotes(next, role);
   };
-  return rolesOf(song).reduce((next, role) => setArp(rewrite(withPart(next, role, { hits: null }), role), role, {}), { ...song, meter });
+  return rolesOf(song).reduce((next, role) => {
+    const made = setArp(rewrite(withPart(next, role, { hits: null }), role), role, {});
+    return made.parts[role].drums === ROLLED ? grown(made, role, feel) : made;
+  }, { ...song, meter });
 }
 
 export const setChords = (song, role, chords) => settle(withPart(song, role, { chords }), role);
@@ -281,6 +287,10 @@ export const shiftIn = (part, voice) => part[SHIFTS[voice]] ?? 0;
 export const setShift = (song, role, shift, voice = "tune") => withPart(song, role, { [SHIFTS[voice]]: Math.max(-FARTHEST, Math.min(FARTHEST, shift)) });
 
 export function setStyle(song, role, voice, style) {
+  if (voice === "drums" && style === ROLLED) {
+    const feel = feelFor(song);
+    return roleOrAll(song, role, voice).reduce((next, other) => grown(next, other, feel), song);
+  }
   const change = voice === "drums" ? { drums: style, hits: null } : { [voice]: style };
   return roleOrAll(song, role, voice).reduce((next, other) => withPart(next, other, change), song);
 }
@@ -304,7 +314,7 @@ export function moveEffect(song, from, to) {
   return { ...song, fx: { ...song.fx, order } };
 }
 
-export const hitsOf = (song, part) => part.hits ?? beatHits(part.drums, song.meter);
+export const hitsOf = (song, part) => part.hits ?? (part.drums === ROLLED ? growBeat(makeRandom(7), "Rock", song) : beatHits(part.drums, song.meter));
 
 export function toggleHit(song, role, at, drum) {
   const hits = hitsOf(song, song.parts[role]);
@@ -364,7 +374,7 @@ export function addSection(song, role) {
 
 function backingOf(song) {
   const last = song.parts[song.form.at(-1)];
-  return { ...Object.fromEntries(Object.keys(BACKING).map((key) => [key, last[key]])), hits: null };
+  return { ...Object.fromEntries(Object.keys(BACKING).map((key) => [key, last[key]])), hits: last.drums === ROLLED ? last.hits : null };
 }
 
 export const removeSection = (song, place) => (song.form.length > 1 ? { ...song, form: song.form.filter((_, i) => i !== place) } : song);
