@@ -22,6 +22,10 @@ export function suits(sound, voice) {
 // ─── SONG CHOICES ───
 
 export const SCALE_ODDS = [["major", 6], ["natural-minor", 6], ["dorian", 5], ["mixolydian", 4], ["lydian", 3], ["harmonic-minor", 3], ["minor-pentatonic", 3], ["major-pentatonic", 3], ["melodic-minor", 1], ["phrygian", 1], ["hirajoshi", 1], ["hex-aeolian", 1], ["hex-dorian", 1], ["blues", 1]];
+export const BAR_ODDS = [[8, 45], [4, 30], [6, 10], [3, 10], [2, 5]];
+export const SAME_BARS = 0.75;
+export const ALIEN_BAR_ODDS = [[1, 1], [2, 2], [3, 4], [4, 4], [5, 4], [6, 4], [7, 4], [8, 4]];
+export const ALIEN_SAME_BARS = 0.3;
 export const METER_ODDS = [[[4, 4], 9], [[3, 4], 4], [[6, 8], 4], [[5, 4], 1], [[7, 8], 1], [[6, 4], 1]];
 
 const NAMES = { I: "intro", V: "verse", P: "prechorus", C: "chorus", B: "bridge", F: "final", O: "outro" };

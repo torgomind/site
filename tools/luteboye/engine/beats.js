@@ -25,7 +25,7 @@ const RECIPES = {
   March: { kick: 0.9, push: 0.1, back: "s", time: null, pace: 4, ghost: 1.1, fill: 0.5 },
   Toms: { kick: 0.8, push: 0.3, back: null, toms: true, time: null, pace: 4, ghost: 0, fill: 0.4 },
   Folk: { kick: 0.9, push: 0.25, back: "b", time: null, pace: 4, ghost: 0, fill: 0.15 },
-  Shaker: { kick: 0.7, push: 0.3, quiet: true, back: "r", half: true, time: "b", pace: "bell", ghost: 0, fill: 0 },
+  Shaker: { kick: 0.7, push: 0.3, quiet: true, back: "r", half: true, time: "h", pace: "bell", ghost: 0, fill: 0 },
   Heartbeat: { kick: 0.8, push: 0.5, back: "r", half: true, time: null, pace: 4, ghost: 0, fill: 0 },
 };
 
@@ -219,7 +219,7 @@ export function growBeat(rand, style, { meter, speed }, accents = [], wild = fal
   const hits = [];
   for (let bar = 0; bar < BARS; bar++) {
     let cell = plan[bar % 4] === "A" ? a : b;
-    if (bar % 4 === 3 && recipe.time === "h" && map.size > 6 && recipe.ghost < 0.8 && rand.chance(0.35)) {
+    if (bar % 4 === 3 && recipe.time === "h" && !recipe.quiet && map.size > 6 && recipe.ghost < 0.8 && rand.chance(0.35)) {
       const last = map.size - 2;
       if (!backs.includes(last)) cell = [...cell.filter((hit) => hit.drum !== "h" || hit.at < last), { at: last, drum: "o", loud: SOFT }];
     }

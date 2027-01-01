@@ -6,8 +6,8 @@ import { beatHits, keyOf } from "./drums.js";
 import { newEffects } from "./effects.js";
 import { makeRandom, newSeed } from "./random.js";
 import { barSteps, defaultGroups, groupingsOf, groupStarts, notesOf, rollRhythm, stepsPerBeat } from "./rhythm.js";
-import { beatFor, FORMS, METER_ODDS, PLAYERS, rollFeel, SCALE_ODDS, sizeFor, suits } from "./taste.js";
-import { chordOf, pitchOf, rollProgression, scaleById } from "./theory.js";
+import { ALIEN_BAR_ODDS, ALIEN_SAME_BARS, BAR_ODDS, beatFor, FORMS, METER_ODDS, PLAYERS, rollFeel, SAME_BARS, SCALE_ODDS, sizeFor, suits } from "./taste.js";
+import { chordOf, chordPerBar, pitchOf, rollProgression, scaleById } from "./theory.js";
 import { SHAPES } from "./shapes.js";
 import { baseOf, eventsOf, moveNotes, refit, writeShape, writeTune } from "./tune.js";
 
@@ -15,6 +15,8 @@ export const TITLES = { intro: "Intro", verse: "Verse", prechorus: "Pre-chorus",
 export const ROLES = Object.keys(TITLES);
 const FORM = ["verse", "chorus", "verse", "chorus", "bridge", "chorus"];
 const LONGEST = 24;
+export const BARS = 8;
+const SIDES = ["intro", "prechorus", "bridge", "outro"];
 
 const DENSITY = { intro: [["sparse", 5], ["medium", 3]], outro: [["sparse", 5], ["medium", 2]], prechorus: [["sparse", 1], ["medium", 5], ["busy", 3]], final: [["medium", 5], ["busy", 4]], verse: [["sparse", 2], ["medium", 5], ["busy", 2]], chorus: [["sparse", 2], ["medium", 5], ["busy", 3]], bridge: [["sparse", 5], ["medium", 3], ["busy", 1]] };
 
@@ -58,6 +60,42 @@ const blank = (role) => ({ density: ["intro", "bridge", "outro"].includes(role) 
 
 const locked = (song, key) => Boolean(song.locks[key]);
 const withPart = (song, role, change) => ({ ...song, parts: { ...song.parts, [role]: { ...song.parts[role], ...change } } });
+
+// ─── LENGTH ───
+
+export const barsOf = (part) => part.bars ?? BARS;
+const totalOf = (song, part) => barsOf(part) * barSteps(song.meter);
+
+export function setBars(song, role, count) {
+  const { bars, ...part } = song.parts[role];
+  return { ...song, parts: { ...song.parts, [role]: count === BARS ? part : { ...part, bars: count } } };
+}
+
+export function spreadBars(song, role) {
+  const count = barsOf(song.parts[role]);
+  return rolesOf(song).filter((other) => barsOf(song.parts[other]) !== count).reduce((next, other) => setBars(next, other, count), song);
+}
+
+function within(notes, total) {
+  return notes.filter((note) => note.at < total).map((note) => (note.at + note.length > total ? { ...note, length: total - note.at } : note));
+}
+
+export const shownLine = (song, part) => within(lineOf(part), totalOf(song, part));
+export const shownChords = (part, chords = part.chords) => new Set(chordPerBar(chords.map((_, i) => i)).slice(0, barsOf(part))).size;
+
+export function lessChords(part) {
+  const wanted = shownChords(part) - 1;
+  let chords = part.chords;
+  while (shownChords(part, chords) > wanted) chords = chords.slice(0, -1);
+  return chords;
+}
+
+export function moreChords(part) {
+  const wanted = shownChords(part) + 1;
+  let chords = part.chords;
+  while (shownChords(part, chords) < wanted) chords = [...chords, 0];
+  return chords;
+}
 
 // ─── ROLLING ───
 
@@ -155,6 +193,17 @@ function rollForm(song, rand, alien) {
   return { ...song, form, parts };
 }
 
+export function rollBars(song, rand, alien) {
+  const roles = rolesOf(song);
+  const main = rand.weighted(alien ? ALIEN_BAR_ODDS : BAR_ODDS);
+  const same = rand.chance(alien ? ALIEN_SAME_BARS : SAME_BARS);
+  let next = roles.reduce((made, role) => setBars(made, role, alien && !same ? rand.weighted(ALIEN_BAR_ODDS) : main), song);
+  if (alien) return next;
+  const sides = roles.filter((role) => SIDES.includes(role));
+  if (!same && sides.length) next = setBars(next, rand.pick(sides), rand.weighted(BAR_ODDS.filter(([bars]) => bars !== main)));
+  return next.parts.final && next.parts.chorus ? setBars(next, "final", barsOf(next.parts.chorus)) : next;
+}
+
 function rollMeter(song, rand, alien) {
   if (locked(song, "time") || rolesOf(song).some((role) => locked(song, `${role}.tune`) || (locked(song, `${role}.drums`) && song.parts[role].hits))) return song;
   let meter;
@@ -232,6 +281,7 @@ export function rollAll(song, pool = {}, alien = false) {
   const off = VOICES.filter((voice) => song.form.every((role) => mutedIn(song.parts[role], voice)));
   const { wild, ...rest } = song;
   let next = rollForm(alien ? { ...rest, wild: 1 + (((wild ?? 0) + Math.floor(rand.next() * 254)) % 255) } : rest, rand, alien);
+  next = rollBars(next, rand, alien);
   if (!locked(song, "key")) next = { ...next, tonic: Math.floor(rand.next() * 12) };
   next = rollMeter(rollScale(next, rand, alien), rand, alien);
   if (!locked(song, "speed")) next = { ...next, speed: alien ? 50 + Math.floor(rand.next() * 151) : 80 + Math.floor(rand.next() * 13) * 5 };
@@ -340,7 +390,10 @@ export function setArp(song, role, settings) {
 export const lineOf = (part) => (part.mode === "arp" ? part.arp : part.tune);
 
 export function setLine(song, role, notes) {
-  const line = notes.slice().sort((a, b) => a.at - b.at || a.step - b.step);
+  const total = totalOf(song, song.parts[role]);
+  const kept = lineOf(song.parts[role]).filter((note) => note.at + note.length > total);
+  const whole = notes.map((note) => (note.at + note.length === total && kept.find((other) => other.at === note.at && other.step === note.step)) || note);
+  const line = [...whole.filter((note) => note.at < total), ...kept.filter((note) => note.at >= total)].sort((a, b) => a.at - b.at || a.step - b.step);
   return withPart(song, role, song.parts[role].mode === "arp" ? { arp: line, touched: true } : { tune: line, shape: "" });
 }
 
@@ -455,7 +508,9 @@ function voicing(chord, previous) {
 
 export function compilePart(song, role) {
   const part = song.parts[role];
-  const plan = eventsOf(song, part.chords, lineOf(part));
+  const total = totalOf(song, part);
+  const plan = eventsOf(song, part.chords, shownLine(song, part));
+  const chords = plan.chords.slice(0, barsOf(part));
   const base = baseOf(song);
   const starts = groupStarts(song.meter);
   const beat = stepsPerBeat(song.meter);
@@ -468,7 +523,7 @@ export function compilePart(song, role) {
   }));
   const backing = [];
   let shape = null;
-  plan.chords.forEach((chord, bar) => {
+  chords.forEach((chord, bar) => {
     const from = bar * plan.size;
     shape = voicing(chord, shape);
     if (part.chord === "ring") {
@@ -490,9 +545,9 @@ export function compilePart(song, role) {
     starts.forEach((start, n) => backing.push({ at: from + start, length: (starts[n + 1] ?? plan.size) - start, pitch, loud: n ? 0.42 : 0.6, roll: 0, voice: "bass" }));
   });
   for (const note of backing) note.pitch = shifted(note.pitch, shiftIn(part, note.voice));
-  for (const { at, drum, loud } of hitsOf(song, part)) backing.push({ at, length: 1, pitch: keyOf[drum], loud, roll: 0, voice: "drums", drum });
+  for (const { at, drum, loud } of hitsOf(song, part)) if (at < total) backing.push({ at, length: 1, pitch: keyOf[drum], loud, roll: 0, voice: "drums", drum });
   const heard = [...melody, ...backing].filter((note) => !mutedIn(part, note.voice));
-  return { melody, backing, heard, chords: plan.chords, size: plan.size, total: plan.size * 8 };
+  return { melody, backing, heard, chords, size: plan.size, total };
 }
 
 export const stepSeconds = (song) => 60 / song.speed / 4;

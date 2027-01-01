@@ -7,6 +7,7 @@ const GAP = 12;
 const LOWEST = 30;
 const HIGHEST = 95;
 
+const splits = (count) => (count > 1 ? [count, ...splits(Math.ceil(count / 2))] : [1]);
 const hold = (value, low, high) => Math.max(low, Math.min(high, value));
 
 export class Roll {
@@ -46,8 +47,10 @@ export class Roll {
     this.width = canvas.clientWidth;
     if (!this.width) return;
     const { size, scale, base } = view;
-    this.bars = [8, 4, 2, 1].find((bars) => (this.width - GUTTER) / (bars * size) >= 9) ?? 1;
-    this.rows = 8 / this.bars;
+    this.count = view.chords.length;
+    this.total = this.count * size;
+    this.bars = splits(this.count).find((bars) => (this.width - GUTTER) / (bars * size) >= 9) ?? 1;
+    this.rows = Math.ceil(this.count / this.bars);
     this.span = this.bars * size;
     this.cell = (this.width - GUTTER) / this.span;
     const steps = this.notes.map((note) => note.step);
@@ -118,6 +121,7 @@ export class Roll {
       });
       for (let b = 0; b < this.bars; b++) {
         const bar = row * this.bars + b;
+        if (bar >= this.count) break;
         const chord = view.chords[bar];
         const x = GUTTER + b * view.size * cell;
         const wide = view.size * cell;
@@ -172,11 +176,12 @@ export class Roll {
     const y = event.clientY - box.top;
     const row = hold(Math.floor(y / (this.deep + GAP)), 0, this.rows - 1);
     const line = Math.floor((y - row * (this.deep + GAP) - HEAD) / this.tall);
+    const time = row * this.span + hold((x - GUTTER) / this.cell, 0, this.span - 0.01);
     return {
       x,
       y,
-      inside: x >= GUTTER && line >= 0 && line < this.lines,
-      time: row * this.span + hold((x - GUTTER) / this.cell, 0, this.span - 0.01),
+      inside: x >= GUTTER && line >= 0 && line < this.lines && time < this.total,
+      time,
       step: hold(this.high - line, this.low, this.high),
     };
   }
@@ -192,7 +197,7 @@ export class Roll {
 
   added(spot) {
     const at = Math.floor(spot.time / 2) * 2;
-    const next = Math.min(this.view.size * 8, ...this.notes.filter((note) => note.at > at).map((note) => note.at));
+    const next = Math.min(this.total, ...this.notes.filter((note) => note.at > at).map((note) => note.at));
     return { at, length: Math.max(1, Math.min(this.view.beat, next - at)), step: spot.step, own: true };
   }
 
@@ -222,7 +227,7 @@ export class Roll {
       this.canvas.style.cursor = !spot.inside ? "default" : !note ? "copy" : this.edge(note, spot) ? "ew-resize" : "grab";
       return;
     }
-    const total = this.view.size * 8;
+    const { total } = this;
     const { note } = drag;
     const next = drag.resize
       ? { ...note, length: hold(Math.round(spot.time - note.at), 1, total - note.at), own: true }

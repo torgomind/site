@@ -121,6 +121,8 @@ body:not(.wild) #alien, .wild #roll { border-color: var(--line); }
 .head h2 { margin-right: 14px; color: var(--shade); }
 .head button { background: var(--shade); border-color: var(--shade); color: var(--c); }
 .head .play { min-width: 64px; }
+.head .split { margin: 0 6px; background: var(--shade); }
+.head .spread { margin-left: 0; }
 .head button.on { background: var(--bone); color: var(--shade); }
 .fonts, #fonts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .fonts { margin-left: auto; }

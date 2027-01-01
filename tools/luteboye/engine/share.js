@@ -418,6 +418,12 @@ function walkSong(coder, song) {
     }
   }
   if (coder.third && coder.flag("wild", song?.wild, 3, 1)) made.wild = coder.flat(255, song?.wild - 1) + 1;
+  if (coder.flag("lengths", song && roles.some((role) => song.parts[role].bars), 3, 1)) {
+    for (const role of roles) {
+      const bars = coder.flat(BARS, (song?.parts[role].bars ?? BARS) - 1) + 1;
+      if (bars !== BARS) made.parts[role] = { ...made.parts[role], bars };
+    }
+  }
   return made;
 }
 

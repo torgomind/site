@@ -11,7 +11,8 @@ export class Strip {
     canvas.style.cursor = "pointer";
     canvas.addEventListener("click", (event) => {
       const { x, row, line } = this.spot(event);
-      if (x >= 0 && line >= 0) tap(row * this.span + Math.min(this.span - 1, Math.floor(x / this.cell)), line);
+      const at = row * this.span + Math.min(this.span - 1, Math.floor(x / this.cell));
+      if (x >= 0 && line >= 0 && at < this.total) tap(at, line);
     });
     canvas.addEventListener("pointermove", (event) => {
       const { x, line } = this.spot(event);
@@ -34,7 +35,8 @@ export class Strip {
     this.view = view;
     this.width = this.canvas.clientWidth;
     if (!this.width) return;
-    this.rows = 8 / view.bars;
+    this.rows = Math.ceil(view.count / view.bars);
+    this.total = view.count * view.size;
     this.span = view.bars * view.size;
     this.cell = (this.width - GUTTER) / this.span;
     this.deep = Math.max(1, view.lines.length) * view.tall;
@@ -65,15 +67,16 @@ export class Strip {
     pen.textBaseline = "middle";
     for (let row = 0; row < this.rows; row++) {
       const top = row * (this.deep + GAP);
+      const steps = Math.min(this.span, this.total - row * this.span);
       view.lines.forEach((label, i) => {
         pen.fillStyle = "#1a1626";
-        pen.fillRect(GUTTER, top + i * view.tall, this.width - GUTTER, view.tall - 1);
+        pen.fillRect(GUTTER, top + i * view.tall, steps * cell, view.tall - 1);
         pen.fillStyle = "#a79fb3";
         const sign = view.pictures?.[i];
         if (sign?.naturalWidth) pen.drawImage(sign, 9, top + i * view.tall, 19, 19);
         else pen.fillText(label, 2, top + (i + 0.5) * view.tall);
       });
-      for (let step = 0; step < this.span; step++) {
+      for (let step = 0; step < steps; step++) {
         const inside = step % view.size;
         if (inside % view.beat && cell < 9) continue;
         pen.fillStyle = inside === 0 ? "#ece4d4" : view.starts.includes(inside) ? "#7d748c" : inside % view.beat === 0 ? "#3f3854" : "#262036";

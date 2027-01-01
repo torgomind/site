@@ -401,9 +401,9 @@ function launch(from, looping, step) {
 
 function seek(event) {
   const box = $("track").getBoundingClientRect();
-  const bars = song.form.length * 8;
-  const bar = Math.max(0, Math.min(bars - 1, Math.floor(((event.clientX - box.left) / box.width) * bars)));
-  start(Math.floor(bar / 8), false, (bar % 8) * barSteps(song.meter));
+  const bars = song.form.flatMap((name, i) => Array.from({ length: Song.barsOf(song.parts[name]) }, (_, bar) => [i, bar]));
+  const [from, bar] = bars[Math.max(0, Math.min(bars.length - 1, Math.floor(((event.clientX - box.left) / box.width) * bars.length)))];
+  start(from, false, bar * barSteps(song.meter));
 }
 
 function loop(i) {
@@ -859,6 +859,10 @@ function buildPart() {
   view.play = hint(make("button", { className: "play", onclick: () => loop(place) }), "play");
   const roll = hint(make("button", { className: "die", onclick: () => change(Song.rollPart(song, role)) }, picture("die")), "part");
   roll.setAttribute("aria-label", "Roll section");
+  view.length = hint(make("select", { onchange: () => change(Song.setBars(song, role, Number(view.length.value))) }, ...Array.from({ length: Song.BARS }, (_, i) => new Option(i ? `${i + 1} bars` : "1 bar", i + 1))), "bars");
+  view.length.setAttribute("aria-label", "Section length");
+  view.spreadBars = hint(make("button", { className: "spread", onclick: () => change(Song.spreadBars(song, role)) }, picture("spread")), "spread.bars");
+  view.spreadBars.setAttribute("aria-label", "Use this length in every section");
 
   view.preset = make("select", { onchange: () => {
     const preset = presetsFor(song.notes)[view.preset.value];
@@ -910,7 +914,7 @@ function buildPart() {
   view.notice = make("output", { id: "notice" });
   const fonts = make("span", { id: "fonts" });
   const load = hint(make("button", { onclick: () => $("file").click() }, picture("import"), "SF2"), "import");
-  view.box = make("article", { className: "part" }, make("div", { className: "head" }, view.title, view.play, roll, make("span", { className: "fonts" }, view.notice, fonts, load)), chords, tune, bass, drums, buildEffects());
+  view.box = make("article", { className: "part" }, make("div", { className: "head" }, view.title, view.play, roll, make("i", { className: "split" }), view.length, view.spreadBars, make("span", { className: "fonts" }, view.notice, fonts, load)), chords, tune, bass, drums, buildEffects());
   $("part").append(view.box);
   drawEffects();
 }
@@ -1021,6 +1025,8 @@ function drawPart() {
     view.title.dataset.role = role;
     view.title.replaceChildren(image(SECTIONS[role]), TITLES[role]);
   }
+  view.length.value = Song.barsOf(part);
+  view.spreadBars.disabled = Song.spreadBars(song, role) === song;
   const looping = player.doing === "loop";
   view.play.replaceChildren(picture(looping ? "stop" : "loop"));
   view.play.setAttribute("aria-label", looping ? "Stop" : "Loop section");
@@ -1031,14 +1037,14 @@ function drawPart() {
     button.setAttribute("aria-label", name);
     return hint(button, tip);
   };
-  const slots = chordPerBar(chords.map((_, i) => i));
+  const slots = chordPerBar(chords.map((_, i) => i)).slice(0, Song.barsOf(part));
   view.chips = slots.map((slot, bar) => {
     const chord = Song.chordFor(song, chords[slot]);
     const again = slots.indexOf(slot) < bar;
     return hint(make("button", { className: again ? "again" : "", onclick: (event) => openMenu(event.currentTarget, slot) }, chord.numeral, make("small", { textContent: chord.name })), "chip");
   });
   view.chords.replaceChildren(...view.chips);
-  view.edits.replaceChildren(edit("-", "Remove chord", "less", chords.length > 1, () => chords.slice(0, -1)), edit("+", "Add chord", "more", chords.length < 8, () => [...chords, 0]));
+  view.edits.replaceChildren(edit("-", "Remove chord", "less", Song.shownChords(part) > 1, () => Song.lessChords(part)), edit("+", "Add chord", "more", Song.shownChords(part) < Song.barsOf(part), () => Song.moreChords(part)));
   const presets = presetsFor(song.notes);
   view.preset.replaceChildren(new Option("Presets", ""), ...presets.map((preset, i) => new Option(`${preset.chords.map((degree) => Song.chordFor(song, degree).numeral).join(" ")}   ${preset.moods.join(" ")}`, i)));
   const [preset, shape] = [presets.findIndex((one) => one.chords.join() === chords.join()), SHAPES.findIndex((one) => one.name === part.shape)];
@@ -1049,7 +1055,7 @@ function drawPart() {
   for (const box of [view.shape, view.density.box]) box.hidden = arp;
   for (const key of ["way", "pace", "octaves"]) view[key].box.hidden = !arp;
   const page = {
-    notes: Song.lineOf(part),
+    notes: Song.shownLine(song, part),
     size: made[role].size,
     chords: made[role].chords,
     scale: song.notes,
@@ -1064,7 +1070,7 @@ function drawPart() {
   const { bars } = view.roll;
   view.chords.style.setProperty("--bars", bars);
   const { backing, size } = made[role];
-  const common = { bars, size, beat: stepsPerBeat(song.meter), starts: groupStarts(song.meter), colour: COLOURS[role] };
+  const common = { bars, count: Song.barsOf(part), size, beat: stepsPerBeat(song.meter), starts: groupStarts(song.meter), colour: COLOURS[role] };
   const low = backing.filter((note) => note.voice === "bass");
   const pitches = [...new Set(low.map((note) => note.pitch))].sort((a, b) => b - a);
   view.bass.show({ ...common, tall: 16, lines: pitches.map((pitch) => NOTE_NAMES[pitch % 12]), marks: low.map((note) => ({ ...note, line: pitches.indexOf(note.pitch) })) });
@@ -1158,9 +1164,10 @@ function dance(time, mark) {
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
 function drawTrack(mark) {
-  const count = song.form.length;
-  const done = mark ? (mark.place + Math.min(1, mark.exact / made[mark.role].total)) / count : 0;
-  const whole = count * 8 * barSteps(song.meter) * Song.stepSeconds(song);
+  const stepsIn = (form) => form.reduce((sum, name) => sum + made[name].total, 0);
+  const steps = stepsIn(song.form);
+  const done = mark ? (stepsIn(song.form.slice(0, mark.place)) + Math.min(mark.exact, made[mark.role].total)) / steps : 0;
+  const whole = steps * Song.stepSeconds(song);
   const text = `${clock(done * whole)} / ${clock(whole)}`;
   $("track").style.setProperty("--done", `${done * 100}%`);
   if ($("clock").textContent !== text) $("clock").textContent = text;
